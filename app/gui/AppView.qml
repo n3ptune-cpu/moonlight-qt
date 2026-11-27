@@ -149,7 +149,7 @@ CenteredGridView {
                     icon.height: 24
 
                     onClicked: {
-                        launchOrResumeSelectedApp(true)
+                        launchOrResumeSelectedApp(false)
                     }
 
                     ToolTip.text: qsTr("Resume Game")
@@ -243,10 +243,12 @@ CenteredGridView {
         }
 
         onClicked: {
-            // Clicking a running app's cover resumes its session. Clicking
-            // a non-running app launches it (quitting any currently running
-            // app first, with a confirmation dialog).
-            launchOrResumeSelectedApp(!model.running)
+            // Clicking any cover launches or resumes that app without
+            // quitting other sessions: hosts that support concurrent
+            // sessions (e.g. Apollo with per-client virtual displays)
+            // will run both, and hosts that don't will replace the
+            // running app server-side.
+            launchOrResumeSelectedApp(false)
         }
 
         onPressAndHold: {
@@ -312,7 +314,7 @@ CenteredGridView {
                     icon.source: "qrc:/res/play_arrow_FILL1_wght700_GRAD200_opsz48.svg"
                     icon.width: 18
                     icon.height: 18
-                                        onTriggered: launchOrResumeSelectedApp(true)
+                    onTriggered: launchOrResumeSelectedApp(false)
                 }
                 NavigableMenuItem {
                     text: qsTr("Quit Game")

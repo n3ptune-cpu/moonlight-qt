@@ -97,6 +97,11 @@
     </DirectoryRef>
 
     <ComponentGroup Id="MoonlightDependencies" Directory="INSTALLFOLDER">
+      <!-- NOTE: this harvests EVERYTHING under DeployDir. Runtime state
+           (boxart/, cache/, the Moonlight Game Streaming Project settings
+           directory, portable.dat, logs) must be removed from the deploy
+           folder before building the MSI, or it will be swept into the
+           installer. build_msi.bat performs this cleanup. -->
       <Files Include="$(var.DeployDir)\**" />
     </ComponentGroup>
 

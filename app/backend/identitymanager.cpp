@@ -40,36 +40,58 @@ void IdentityManager::claimInstanceSlot()
 {
     m_InstanceQualifier = s_InstanceName;
 
-    if (!m_InstanceQualifier.isEmpty()) {
-        // An explicit -instance name was given, so no slot claiming is needed
-        return;
-    }
-
-    // Only claim a slot if multiple instances are allowed. The first
-    // instance always claims slot 0, which keeps the legacy (unsuffixed)
-    // identity keys, so the default behavior is unchanged.
-    QSettings settings;
-    if (!settings.value(SER_MULTIINSTANCE, false).toBool()) {
-        return;
-    }
-
-    for (int slot = 0; slot < MAX_INSTANCE_SLOTS; slot++) {
-        QLockFile* lock = new QLockFile(Path::getCacheDir() + QString("/instance-slot-%1.lock").arg(slot));
-        if (lock->tryLock(0)) {
-            // Keep the lock alive for the lifetime of the process
-            s_SlotLocks.append(lock);
-
-            if (slot > 0) {
-                m_InstanceQualifier = QString("slot%1").arg(slot);
-                qInfo() << "Claimed instance slot" << slot;
-            }
+    if (m_InstanceQualifier.isEmpty()) {
+        // Only claim a slot if multiple instances are allowed. The first
+        // instance always claims slot 0, which keeps the legacy (unsuffixed)
+        // identity keys, so the default behavior is unchanged.
+        QSettings settings;
+        if (!settings.value(SER_MULTIINSTANCE, false).toBool()) {
             return;
         }
 
-        delete lock;
+        for (int slot = 0; slot < MAX_INSTANCE_SLOTS; slot++) {
+            QLockFile* lock = new QLockFile(Path::getCacheDir() + QString("/instance-slot-%1.lock").arg(slot));
+            if (lock->tryLock(0)) {
+                // Keep the lock alive for the lifetime of the process
+                s_SlotLocks.append(lock);
+
+                if (slot > 0) {
+                    m_InstanceQualifier = QString("slot%1").arg(slot);
+                    qInfo() << "Claimed instance slot" << slot;
+                }
+                break;
+            }
+
+            delete lock;
+        }
+
+        if (m_InstanceQualifier.isEmpty()) {
+            qInfo() << "No free instance slots available; sharing the default identity";
+            return;
+        }
     }
 
-    qInfo() << "No free instance slots available; sharing the default identity";
+    // Scope this process's entire settings store into a per-instance
+    // directory: preferences, identity, pairings and host list all become
+    // separate, so concurrent instances never clobber each other's state
+    // (resolution changes, quit prompts for other sessions, etc.).
+    QString baseDir;
+    if (QFile::exists(QDir::currentPath() + "/portable.dat")) {
+        baseDir = QDir::currentPath() + "/Instances";
+    }
+    else {
+        baseDir = QStandardPaths::writableLocation(QStandardPaths::AppDataLocation) + "/Instances";
+    }
+
+    QDir().mkpath(baseDir);
+    QString scopedDir = baseDir + "/" + m_InstanceQualifier;
+    QDir().mkpath(scopedDir);
+
+    QSettings::setDefaultFormat(QSettings::IniFormat);
+    QSettings::setPath(QSettings::IniFormat, QSettings::UserScope, scopedDir);
+    QSettings::setPath(QSettings::IniFormat, QSettings::SystemScope, scopedDir);
+
+    qInfo() << "Using instance settings directory" << scopedDir;
 }
 
 IdentityManager*

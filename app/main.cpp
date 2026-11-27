@@ -837,6 +837,11 @@ int main(int argc, char *argv[])
         }
     }
 
+    // Construct the identity manager immediately so this process claims its
+    // instance slot and settings scope before anything reads or writes
+    // preferences.
+    IdentityManager::get();
+
     GlobalCommandLineParser parser;
     GlobalCommandLineParser::ParseResult commandLineParserResult = parser.parse(args);
     switch (commandLineParserResult) {
