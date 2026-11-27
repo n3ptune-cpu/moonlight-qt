@@ -1,4 +1,5 @@
 #include "identitymanager.h"
+#include "path.h"
 #include "utils.h"
 
 #include <QDebug>
@@ -11,8 +12,65 @@
 #define SER_UNIQUEID "uniqueid"
 #define SER_CERT "certificate"
 #define SER_KEY "key"
+#define SER_MULTIINSTANCE "multiinstance"
+
+// Each additional instance claims a slot and gets its own identity
+#define MAX_INSTANCE_SLOTS 8
 
 IdentityManager* IdentityManager::s_Im = nullptr;
+QString IdentityManager::s_InstanceName;
+QList<QLockFile*> IdentityManager::s_SlotLocks;
+
+void IdentityManager::setInstanceName(const QString& name)
+{
+    Q_ASSERT(s_Im == nullptr);
+    s_InstanceName = name;
+}
+
+QString IdentityManager::settingsKey(const char* baseKey)
+{
+    if (m_InstanceQualifier.isEmpty()) {
+        return QString(baseKey);
+    }
+
+    return QString(baseKey) + "-" + m_InstanceQualifier;
+}
+
+void IdentityManager::claimInstanceSlot()
+{
+    m_InstanceQualifier = s_InstanceName;
+
+    if (!m_InstanceQualifier.isEmpty()) {
+        // An explicit -instance name was given, so no slot claiming is needed
+        return;
+    }
+
+    // Only claim a slot if multiple instances are allowed. The first
+    // instance always claims slot 0, which keeps the legacy (unsuffixed)
+    // identity keys, so the default behavior is unchanged.
+    QSettings settings;
+    if (!settings.value(SER_MULTIINSTANCE, false).toBool()) {
+        return;
+    }
+
+    for (int slot = 0; slot < MAX_INSTANCE_SLOTS; slot++) {
+        QLockFile* lock = new QLockFile(Path::getCacheDir() + QString("/instance-slot-%1.lock").arg(slot));
+        if (lock->tryLock(0)) {
+            // Keep the lock alive for the lifetime of the process
+            s_SlotLocks.append(lock);
+
+            if (slot > 0) {
+                m_InstanceQualifier = QString("slot%1").arg(slot);
+                qInfo() << "Claimed instance slot" << slot;
+            }
+            return;
+        }
+
+        delete lock;
+    }
+
+    qInfo() << "No free instance slots available; sharing the default identity";
+}
 
 IdentityManager*
 IdentityManager::get()
@@ -102,18 +160,20 @@ void IdentityManager::createCredentials(QSettings& settings)
         qFatal("Newly generated private key is unreadable");
     }
 
-    settings.setValue(SER_CERT, m_CachedPemCert);
-    settings.setValue(SER_KEY, m_CachedPrivateKey);
+    settings.setValue(settingsKey(SER_CERT), m_CachedPemCert);
+    settings.setValue(settingsKey(SER_KEY), m_CachedPrivateKey);
 
     qInfo() << "Wrote new identity credentials to settings";
 }
 
 IdentityManager::IdentityManager()
 {
+    claimInstanceSlot();
+
     QSettings settings;
 
-    m_CachedPemCert = settings.value(SER_CERT).toByteArray();
-    m_CachedPrivateKey = settings.value(SER_KEY).toByteArray();
+    m_CachedPemCert = settings.value(settingsKey(SER_CERT)).toByteArray();
+    m_CachedPrivateKey = settings.value(settingsKey(SER_KEY)).toByteArray();
 
     if (m_CachedPemCert.isEmpty() || m_CachedPrivateKey.isEmpty()) {
         qInfo() << "No existing credentials found";
@@ -137,7 +197,7 @@ IdentityManager::IdentityManager()
     }
 
     // Load the unique ID from settings
-    m_CachedUniqueId = settings.value(SER_UNIQUEID).toString();
+    m_CachedUniqueId = settings.value(settingsKey(SER_UNIQUEID)).toString();
     if (!m_CachedUniqueId.isEmpty()) {
         qInfo() << "Loaded unique ID from settings:" << m_CachedUniqueId;
     }
@@ -149,7 +209,7 @@ IdentityManager::IdentityManager()
 
         qInfo() << "Generated new unique ID:" << m_CachedUniqueId;
 
-        settings.setValue(SER_UNIQUEID, m_CachedUniqueId);
+        settings.setValue(settingsKey(SER_UNIQUEID), m_CachedUniqueId);
     }
 }
 

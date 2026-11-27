@@ -23,6 +23,12 @@ QString Path::getBoxArtCacheDir()
     return s_BoxArtCacheDir;
 }
 
+QString Path::getCacheDir()
+{
+    Q_ASSERT(!s_CacheDir.isEmpty());
+    return s_CacheDir;
+}
+
 QString Path::getQmlCacheDir()
 {
     Q_ASSERT(!s_QmlCacheDir.isEmpty());

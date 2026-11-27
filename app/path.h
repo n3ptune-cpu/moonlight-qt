@@ -7,6 +7,7 @@ class Path
 {
 public:
     static QString getLogDir();
+    static QString getCacheDir();
     static QString getBoxArtCacheDir();
     static QString getQmlCacheDir();
 
