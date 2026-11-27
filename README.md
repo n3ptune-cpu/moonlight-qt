@@ -1,5 +1,49 @@
+# Moonlight PC (AI-generated feature fork)
+
+> [!WARNING]
+> **This is an unofficial, AI-generated fork. It is not maintained.**
+>
+> Everything in this fork was written by an AI assistant at the request of a
+> single user. There is **no maintenance, no support, and no guarantee of
+> stability or security updates**. If you want a supported, stable client,
+> **use the official repository instead: [moonlight-stream/moonlight-qt](https://github.com/moonlight-stream/moonlight-qt)**.
+>
+> This fork exists only to add extra features that most people will not need.
+> Once (and if) those features are merged upstream, this repository will be
+> archived.
+
+## What this fork changes
+
+All features below are on top of upstream Moonlight and can be toggled or
+ignored if unwanted:
+
+- **Customizable stream keyboard shortcuts** — every in-stream shortcut
+  (quit, fullscreen, stats overlay, paste, mouse mode toggles, etc.) can be
+  rebound to any modifier+key combination from Settings → Keyboard
+  Shortcuts. Upstream hardcodes Ctrl+Alt+Shift+key.
+- **Multi-session support** — run multiple Moonlight instances at once, each
+  with its own client identity, so hosts like
+  [Apollo](https://github.com/ClassicOldSong/Apollo) that support per-client
+  virtual displays can serve several concurrent sessions. Toggle in Settings
+  → UI; `Moonlight.exe -instance <name>` gives an instance a fixed identity.
+- **Clipboard sync** — opt-in two-way text clipboard sync while streaming
+  with Sunshine/Apollo hosts (built on upstream PRs
+  moonlight-stream/moonlight-common-c#155 and moonlight-qt#2019).
+- **16:10 resolutions** — 800p, 900p, 1050p, 1200p (1920x1200) and 1600p
+  added to the resolution list.
+- **Cover click resumes running apps** — clicking a running app's cover
+  reconnects its session; quitting stays on the stop button/context menu.
+- **Modernized UI** — square flat dark theme with a restrained violet
+  accent, section icons in settings, icons in context menus, compact
+  in-stream overlays, left-aligned titles.
+- Build script fix for machines with Visual Studio Build Tools only
+  (`vswhere -products *`).
+
+---
+
 # Moonlight PC
 
+[Moonlight PC](https://moonlight-stream.org) is an open source PC client for NVIDIA GameStream and [Sunshine](https://github.com/LizardByte/Sunshine).
 [Moonlight PC](https://moonlight-stream.org) is an open source PC client for NVIDIA GameStream and [Sunshine](https://github.com/LizardByte/Sunshine).
 
 Moonlight also has mobile versions for [Android](https://github.com/moonlight-stream/moonlight-android) and [iOS](https://github.com/moonlight-stream/moonlight-ios).
