@@ -55,7 +55,7 @@ jobs:
           for dir in */; do
             [ -d "$dir" ] || continue
             base=$(basename "$dir")
-            tar czf "${base}.tar.gz" "$dir"
+            python3 -m zipfile -c "${base}.zip" "$dir"
             rm -rf "$dir"
           done
           ls -la
