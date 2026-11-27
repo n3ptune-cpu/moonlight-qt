@@ -1,6 +1,7 @@
 import QtQuick 2.9
 import QtQuick.Controls 2.2
 import QtQuick.Layouts 1.3
+import QtQuick.Effects
 
 import ComputerModel 1.0
 
@@ -15,9 +16,9 @@ CenteredGridView {
     id: pcGrid
     focus: true
     activeFocusOnTab: true
-    topMargin: 20
-    bottomMargin: 5
-    cellWidth: 310; cellHeight: 330;
+    topMargin: Theme.s6
+    bottomMargin: Theme.s6
+    cellWidth: 324; cellHeight: 136;
     objectName: qsTr("Computers")
 
     Component.onCompleted: {
@@ -84,7 +85,7 @@ CenteredGridView {
 
     Row {
         anchors.centerIn: parent
-        spacing: 5
+        spacing: Theme.s3
         visible: pcGrid.count === 0
 
         BusyIndicator {
@@ -96,9 +97,10 @@ CenteredGridView {
         Label {
             height: searchSpinner.height
             elide: Label.ElideRight
-            text: StreamingPreferences.enableMdns ? qsTr("Searching for compatible hosts on your local network...")
+            text: StreamingPreferences.enableMdns ? qsTr("Searching for hosts on your local network…")
                                                   : qsTr("Automatic PC discovery is disabled. Add your PC manually.")
-            font.pointSize: 20
+            font.pointSize: Theme.typeBody
+            color: Theme.textSecondary
             verticalAlignment: Text.AlignVCenter
             wrapMode: Text.Wrap
         }
@@ -107,57 +109,115 @@ CenteredGridView {
     model: computerModel
 
     delegate: NavigableItemDelegate {
-        width: 300; height: 320;
+        width: pcGrid.cellWidth - Theme.s4; height: pcGrid.cellHeight - Theme.s4;
         grid: pcGrid
 
         property alias pcContextMenu : pcContextMenuLoader.item
 
-        Image {
-            id: pcIcon
-            anchors.horizontalCenter: parent.horizontalCenter
-            source: "qrc:/res/desktop_windows-48px.svg"
-            sourceSize {
-                width: 200
-                height: 200
+        // Card chrome: surface tile with a hairline border, tinted when
+        // hovered or focused, with the violet beam marking the active item
+        background: Rectangle {
+            radius: Theme.radiusCard
+            color: parent.hovered || parent.highlighted ? Theme.surfaceHigh : Theme.surface
+            border.width: 1
+            border.color: Theme.hairline
+
+            Rectangle {
+                x: 0
+                width: 2
+                height: parent.height
+                color: Theme.accent
+                visible: parent.parent.highlighted
             }
         }
 
-        Image {
-            // TODO: Tooltip
-            id: stateIcon
-            anchors.horizontalCenter: pcIcon.horizontalCenter
-            anchors.verticalCenter: pcIcon.verticalCenter
-            anchors.verticalCenterOffset: !model.online ? -18 : -16
-            visible: !model.statusUnknown && (!model.online || !model.paired)
-            source: !model.online ? "qrc:/res/warning_FILL1_wght300_GRAD200_opsz24.svg" : "qrc:/res/baseline-lock-24px.svg"
-            sourceSize {
-                width: !model.online ? 75 : 70
-                height: !model.online ? 75 : 70
+        Rectangle {
+            id: iconWell
+            x: Theme.s4
+            anchors.verticalCenter: parent.verticalCenter
+            width: 72
+            height: 72
+            radius: Theme.radiusControl
+            color: Theme.bg
+            border.width: 1
+            border.color: Theme.hairline
+
+            Image {
+                id: pcIcon
+                anchors.centerIn: parent
+                visible: false
+                source: "qrc:/res/desktop_windows-48px.svg"
+                sourceSize {
+                    width: 40
+                    height: 40
+                }
+            }
+
+            // Colorize the source icon into the muted text role
+            MultiEffect {
+                anchors.fill: pcIcon
+                source: pcIcon
+                visible: model.online && model.paired && !model.statusUnknown
+                colorizationColor: Theme.textSecondary
+                colorization: 1.0
+            }
+
+            Image {
+                id: stateIcon
+                anchors.centerIn: parent
+                visible: !model.statusUnknown && (!model.online || !model.paired)
+                source: !model.online ? "qrc:/res/warning_FILL1_wght300_GRAD200_opsz24.svg" : "qrc:/res/baseline-lock-24px.svg"
+                sourceSize {
+                    width: 24
+                    height: 24
+                }
+            }
+
+            BusyIndicator {
+                id: statusUnknownSpinner
+                anchors.centerIn: parent
+                width: 32
+                height: 32
+                visible: model.statusUnknown
+                running: visible
             }
         }
 
-        BusyIndicator {
-            id: statusUnknownSpinner
-            anchors.horizontalCenter: pcIcon.horizontalCenter
-            anchors.verticalCenter: pcIcon.verticalCenter
-            anchors.verticalCenterOffset: -15
-            width: 75
-            height: 75
-            visible: model.statusUnknown
-            running: visible
-        }
+        Column {
+            anchors.left: iconWell.right
+            anchors.right: parent.right
+            anchors.leftMargin: Theme.s3
+            anchors.rightMargin: Theme.s3
+            anchors.verticalCenter: parent.verticalCenter
+            spacing: Theme.s1
 
-        Label {
-            id: pcNameText
-            text: model.name
+            Label {
+                id: pcNameText
+                text: model.name
 
-            width: parent.width
-            anchors.top: pcIcon.bottom
-            anchors.bottom: parent.bottom
-            font.pointSize: 30
-            horizontalAlignment: Text.AlignHCenter
-            wrapMode: Text.Wrap
-            elide: Text.ElideRight
+                width: parent.width
+                font.pointSize: Theme.typeCardName
+                font.weight: Font.DemiBold
+                color: Theme.textPrimary
+                elide: Text.ElideRight
+            }
+
+            Label {
+                width: parent.width
+                text: {
+                    if (model.statusUnknown) {
+                        return qsTr("Checking status…")
+                    }
+                    if (!model.online) {
+                        return qsTr("Offline")
+                    }
+                    return model.paired ? qsTr("Online") : qsTr("Online · Not paired")
+                }
+                font.pointSize: Theme.typeSecondary
+                color: model.statusUnknown ? Theme.textMuted :
+                        (model.online ? Theme.statusOnline : Theme.statusWarn)
+                elide: Text.ElideRight
+            }
         }
 
         // Display a tooltip with the full name if it's truncated
@@ -179,7 +239,10 @@ CenteredGridView {
                 }
                 NavigableMenuItem {
                     text: qsTr("View All Apps")
-                    onTriggered: {
+                    icon.source: "qrc:/res/ic_apps.svg"
+                    icon.width: 18
+                    icon.height: 18
+                                        onTriggered: {
                         var component = Qt.createComponent("AppView.qml")
                         var appView = component.createObject(stackView, {"computerIndex": index, "objectName": model.name, "showHiddenGames": true})
                         stackView.push(appView)
@@ -188,12 +251,18 @@ CenteredGridView {
                 }
                 NavigableMenuItem {
                     text: qsTr("Wake PC")
-                    onTriggered: computerModel.wakeComputer(index)
+                    icon.source: "qrc:/res/ic_power.svg"
+                    icon.width: 18
+                    icon.height: 18
+                                        onTriggered: computerModel.wakeComputer(index)
                     visible: !model.online && model.wakeable
                 }
                 NavigableMenuItem {
                     text: qsTr("Test Network")
-                    onTriggered: {
+                    icon.source: "qrc:/res/baseline-check_circle_outline-24px.svg"
+                    icon.width: 18
+                    icon.height: 18
+                                        onTriggered: {
                         computerModel.testConnectionForComputer(index)
                         testConnectionDialog.open()
                     }
@@ -201,7 +270,10 @@ CenteredGridView {
 
                 NavigableMenuItem {
                     text: qsTr("Rename PC")
-                    onTriggered: {
+                    icon.source: "qrc:/res/ic_edit.svg"
+                    icon.width: 18
+                    icon.height: 18
+                                        onTriggered: {
                         renamePcDialog.pcIndex = index
                         renamePcDialog.originalName = model.name
                         renamePcDialog.open()
@@ -209,7 +281,10 @@ CenteredGridView {
                 }
                 NavigableMenuItem {
                     text: qsTr("Delete PC")
-                    onTriggered: {
+                    icon.source: "qrc:/res/ic_delete.svg"
+                    icon.width: 18
+                    icon.height: 18
+                                        onTriggered: {
                         deletePcDialog.pcIndex = index
                         deletePcDialog.pcName = model.name
                         deletePcDialog.open()
@@ -217,7 +292,10 @@ CenteredGridView {
                 }
                 NavigableMenuItem {
                     text: qsTr("View Details")
-                    onTriggered: {
+                    icon.source: "qrc:/res/ic_info_outline.svg"
+                    icon.width: 18
+                    icon.height: 18
+                                        onTriggered: {
                         showPcDetailsDialog.pcDetails = model.details
                         showPcDetailsDialog.open()
                     }
@@ -235,6 +313,9 @@ CenteredGridView {
                 else if (model.paired) {
                     // go to game view
                     var component = Qt.createComponent("AppView.qml")
+                    if (component.status === Component.Error) {
+                        console.error("Failed to load AppView.qml: " + component.errorString())
+                    }
                     var appView = component.createObject(stackView, {"computerIndex": index, "objectName": model.name})
                     stackView.push(appView)
                 }

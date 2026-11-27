@@ -1,5 +1,7 @@
 <RCC>
     <qresource prefix="/">
+        <file>gui/qmldir</file>
+        <file>gui/Theme.qml</file>
         <file>gui/main.qml</file>
         <file>gui/PcView.qml</file>
         <file>gui/AppView.qml</file>

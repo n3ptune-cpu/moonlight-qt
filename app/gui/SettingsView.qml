@@ -2,6 +2,7 @@ import QtQuick 2.9
 import QtQuick.Controls 2.2
 import QtQuick.Layouts 1.2
 import QtQuick.Window 2.2
+import QtQuick.Effects
 
 import StreamingPreferences 1.0
 import ComputerManager 1.0
@@ -109,28 +110,88 @@ Flickable {
         { name: qsTr("Paste clipboard text as keystrokes"), pref: "shortcutPasteText" }
     ]
 
+    // A settings section card: a surface tile with a hairline border and
+    // an inside title, replacing the stock outlined GroupBox chrome
+    // A settings section card: a surface tile with a hairline border and
+    // an inside title with a muted section icon, replacing the stock
+    // outlined GroupBox chrome
+    component SettingsCard: GroupBox {
+        property string iconSource
+
+        width: (parent.width - (parent.leftPadding + parent.rightPadding))
+        padding: 12
+        topPadding: 40
+        font.pointSize: Theme.typeBody
+
+        background: Rectangle {
+            radius: Theme.radiusCard
+            color: Theme.surface
+            border.width: 1
+            border.color: Theme.hairline
+        }
+
+        label: Row {
+            x: Theme.s4
+            y: Theme.s2
+            spacing: Theme.s2
+
+            Item {
+                width: 18
+                height: 18
+                anchors.verticalCenter: parent.verticalCenter
+                visible: parent.parent.iconSource !== ""
+
+                Image {
+                    id: sectionIconImage
+                    anchors.centerIn: parent
+                    visible: false
+                    source: parent.parent.parent.iconSource
+                    sourceSize {
+                        width: 18
+                        height: 18
+                    }
+                }
+
+                MultiEffect {
+                    anchors.fill: sectionIconImage
+                    source: sectionIconImage
+                    colorizationColor: Theme.textSecondary
+                    colorization: 1.0
+                }
+            }
+
+            Label {
+                text: parent.parent.title
+                font.pointSize: Theme.typeSection
+                font.weight: Font.DemiBold
+                color: Theme.textPrimary
+            }
+        }
+    }
+
     Column {
-        padding: 10
+        padding: Theme.s4
         id: settingsColumn1
         width: settingsPage.width / 2
-        spacing: 15
+        spacing: Theme.s4
 
-        GroupBox {
+        SettingsCard {
             id: basicSettingsGroupBox
+            iconSource: "qrc:/res/desktop_windows-48px.svg"
             width: (parent.width - (parent.leftPadding + parent.rightPadding))
             padding: 12
-            title: "<font color=\"skyblue\">" + qsTr("Basic Settings") + "</font>"
-            font.pointSize: 12
+            title: qsTr("Basic Settings")
+            font.pointSize: Theme.typeBody
 
             Column {
                 anchors.fill: parent
-                spacing: 5
+                spacing: Theme.s2
 
                 Label {
                     width: parent.width
                     id: resFPStitle
                     text: qsTr("Resolution and FPS")
-                    font.pointSize: 12
+                    font.pointSize: Theme.typeBody
                     wrapMode: Text.Wrap
                 }
 
@@ -138,12 +199,12 @@ Flickable {
                     width: parent.width
                     id: resFPSdesc
                     text: qsTr("Setting values too high for your PC or network connection may cause lag, stuttering, or errors.")
-                    font.pointSize: 9
+                    font.pointSize: Theme.typeSecondary
                     wrapMode: Text.Wrap
                 }
 
                 Row {
-                    spacing: 5
+                    spacing: Theme.s2
                     width: parent.width
 
                     AutoResizingComboBox {
@@ -716,7 +777,7 @@ Flickable {
                     width: parent.width
                     id: bitrateTitle
                     text: qsTr("Video bitrate:")
-                    font.pointSize: 12
+                    font.pointSize: Theme.typeBody
                     wrapMode: Text.Wrap
                 }
 
@@ -724,13 +785,13 @@ Flickable {
                     width: parent.width
                     id: bitrateDesc
                     text: qsTr("Lower the bitrate on slower connections. Raise the bitrate to increase image quality.")
-                    font.pointSize: 9
+                    font.pointSize: Theme.typeSecondary
                     wrapMode: Text.Wrap
                 }
 
                 Row {
                     width: parent.width
-                    spacing: 5
+                    spacing: Theme.s2
 
                     Slider {
                         id: slider
@@ -776,7 +837,7 @@ Flickable {
                     width: parent.width
                     id: windowModeTitle
                     text: qsTr("Display mode")
-                    font.pointSize: 12
+                    font.pointSize: Theme.typeBody
                     wrapMode: Text.Wrap
                     visible: SystemProperties.hasDesktopEnvironment
                 }
@@ -859,14 +920,14 @@ Flickable {
                 }
 
                 Row {
-                    spacing: 5
+                    spacing: Theme.s2
                     width: parent.width
 
                     CheckBox {
                         id: vsyncCheck
                         hoverEnabled: true
                         text: qsTr("V-Sync")
-                        font.pointSize:  12
+                        font.pointSize: Theme.typeBody
                         checked: StreamingPreferences.enableVsync
                         onCheckedChanged: {
                             StreamingPreferences.enableVsync = checked
@@ -882,7 +943,7 @@ Flickable {
                         id: framePacingCheck
                         hoverEnabled: true
                         text: qsTr("Frame pacing")
-                        font.pointSize:  12
+                        font.pointSize: Theme.typeBody
                         enabled: StreamingPreferences.enableVsync
                         checked: StreamingPreferences.enableVsync && StreamingPreferences.framePacing
                         onCheckedChanged: {
@@ -899,7 +960,7 @@ Flickable {
                     id: enableHdr
                     width: parent.width
                     text: qsTr("Enable HDR")
-                    font.pointSize: 12
+                    font.pointSize: Theme.typeBody
 
                     enabled: SystemProperties.supportsHdr
                     checked: enabled && StreamingPreferences.enableHdr
@@ -920,23 +981,24 @@ Flickable {
             }
         }
 
-        GroupBox {
+        SettingsCard {
 
             id: audioSettingsGroupBox
+            iconSource: "qrc:/res/ic_volume.svg"
             width: (parent.width - (parent.leftPadding + parent.rightPadding))
             padding: 12
-            title: "<font color=\"skyblue\">" + qsTr("Audio Settings") + "</font>"
-            font.pointSize: 12
+            title: qsTr("Audio Settings")
+            font.pointSize: Theme.typeBody
 
             Column {
                 anchors.fill: parent
-                spacing: 5
+                spacing: Theme.s2
 
                 Label {
                     width: parent.width
                     id: resAudioTitle
                     text: qsTr("Audio configuration")
-                    font.pointSize: 12
+                    font.pointSize: Theme.typeBody
                     wrapMode: Text.Wrap
                 }
 
@@ -983,7 +1045,7 @@ Flickable {
                     id: audioPcCheck
                     width: parent.width
                     text: qsTr("Mute host PC speakers while streaming")
-                    font.pointSize: 12
+                    font.pointSize: Theme.typeBody
                     checked: !StreamingPreferences.playAudioOnHost
                     onCheckedChanged: {
                         StreamingPreferences.playAudioOnHost = !checked
@@ -999,7 +1061,7 @@ Flickable {
                     id: muteOnFocusLossCheck
                     width: parent.width
                     text: qsTr("Mute audio stream when Moonlight is not the active window")
-                    font.pointSize: 12
+                    font.pointSize: Theme.typeBody
                     visible: SystemProperties.hasDesktopEnvironment
                     checked: StreamingPreferences.muteOnFocusLoss
                     onCheckedChanged: {
@@ -1014,22 +1076,23 @@ Flickable {
             }
         }
 
-        GroupBox {
+        SettingsCard {
             id: hostSettingsGroupBox
+            iconSource: "qrc:/res/ic_dns.svg"
             width: (parent.width - (parent.leftPadding + parent.rightPadding))
             padding: 12
-            title: "<font color=\"skyblue\">" + qsTr("Host Settings") + "</font>"
-            font.pointSize: 12
+            title: qsTr("Host Settings")
+            font.pointSize: Theme.typeBody
 
             Column {
                 anchors.fill: parent
-                spacing: 5
+                spacing: Theme.s2
 
                 CheckBox {
                     id: optimizeGameSettingsCheck
                     width: parent.width
                     text: qsTr("Optimize game settings for streaming")
-                    font.pointSize:  12
+                    font.pointSize: Theme.typeBody
                     checked: StreamingPreferences.gameOptimizations
                     onCheckedChanged: {
                         StreamingPreferences.gameOptimizations = checked
@@ -1040,7 +1103,7 @@ Flickable {
                     id: quitAppAfter
                     width: parent.width
                     text: qsTr("Quit app on host PC after ending stream")
-                    font.pointSize: 12
+                    font.pointSize: Theme.typeBody
                     checked: StreamingPreferences.quitAppAfter
                     onCheckedChanged: {
                         StreamingPreferences.quitAppAfter = checked
@@ -1054,22 +1117,23 @@ Flickable {
             }
         }
 
-        GroupBox {
+        SettingsCard {
             id: uiSettingsGroupBox
+            iconSource: "qrc:/res/ic_web_asset.svg"
             width: (parent.width - (parent.leftPadding + parent.rightPadding))
             padding: 12
-            title: "<font color=\"skyblue\">" + qsTr("UI Settings") + "</font>"
-            font.pointSize: 12
+            title: qsTr("UI Settings")
+            font.pointSize: Theme.typeBody
 
             Column {
                 anchors.fill: parent
-                spacing: 5
+                spacing: Theme.s2
 
                 Label {
                     width: parent.width
                     id: languageTitle
                     text: qsTr("Language")
-                    font.pointSize: 12
+                    font.pointSize: Theme.typeBody
                     wrapMode: Text.Wrap
                 }
 
@@ -1247,7 +1311,7 @@ Flickable {
                     width: parent.width
                     id: uiDisplayModeTitle
                     text: qsTr("GUI display mode")
-                    font.pointSize: 12
+                    font.pointSize: Theme.typeBody
                     wrapMode: Text.Wrap
                     visible: SystemProperties.hasDesktopEnvironment
                 }
@@ -1301,7 +1365,7 @@ Flickable {
                     id: connectionWarningsCheck
                     width: parent.width
                     text: qsTr("Show connection quality warnings")
-                    font.pointSize: 12
+                    font.pointSize: Theme.typeBody
                     checked: StreamingPreferences.connectionWarnings
                     onCheckedChanged: {
                         StreamingPreferences.connectionWarnings = checked
@@ -1312,7 +1376,7 @@ Flickable {
                     id: configurationWarningsCheck
                     width: parent.width
                     text: qsTr("Show configuration warnings")
-                    font.pointSize: 12
+                    font.pointSize: Theme.typeBody
                     checked: StreamingPreferences.configurationWarnings
                     onCheckedChanged: {
                         StreamingPreferences.configurationWarnings = checked
@@ -1324,7 +1388,7 @@ Flickable {
                     id: discordPresenceCheck
                     width: parent.width
                     text: qsTr("Discord Rich Presence integration")
-                    font.pointSize: 12
+                    font.pointSize: Theme.typeBody
                     checked: StreamingPreferences.richPresence
                     onCheckedChanged: {
                         StreamingPreferences.richPresence = checked
@@ -1340,7 +1404,7 @@ Flickable {
                     id: keepAwakeCheck
                     width: parent.width
                     text: qsTr("Keep the display awake while streaming")
-                    font.pointSize: 12
+                    font.pointSize: Theme.typeBody
                     checked: StreamingPreferences.keepAwake
                     onCheckedChanged: {
                         StreamingPreferences.keepAwake = checked
@@ -1356,7 +1420,7 @@ Flickable {
                     id: allowMultipleInstancesCheck
                     width: parent.width
                     text: qsTr("Allow multiple simultaneous sessions")
-                    font.pointSize: 12
+                    font.pointSize: Theme.typeBody
                     checked: StreamingPreferences.allowMultipleInstances
                     onCheckedChanged: {
                         StreamingPreferences.allowMultipleInstances = checked
@@ -1374,30 +1438,31 @@ Flickable {
     }
 
     Column {
-        padding: 10
-        rightPadding: 20
+        padding: Theme.s4
+        rightPadding: Theme.s5
         anchors.left: settingsColumn1.right
         id: settingsColumn2
         width: settingsPage.width / 2
-        spacing: 15
+        spacing: Theme.s4
 
-        GroupBox {
+        SettingsCard {
             id: inputSettingsGroupBox
+            iconSource: "qrc:/res/ic_mouse.svg"
             width: (parent.width - (parent.leftPadding + parent.rightPadding))
             padding: 12
-            title: "<font color=\"skyblue\">" + qsTr("Input Settings") + "</font>"
-            font.pointSize: 12
+            title: qsTr("Input Settings")
+            font.pointSize: Theme.typeBody
 
             Column {
                 anchors.fill: parent
-                spacing: 5
+                spacing: Theme.s2
 
                 CheckBox {
                     id: absoluteMouseCheck
                     hoverEnabled: true
                     width: parent.width
                     text: qsTr("Optimize mouse for remote desktop instead of games")
-                    font.pointSize:  12
+                    font.pointSize: Theme.typeBody
                     checked: StreamingPreferences.absoluteMouseMode
                     onCheckedChanged: {
                         StreamingPreferences.absoluteMouseMode = checked
@@ -1416,7 +1481,7 @@ Flickable {
                     hoverEnabled: true
                     width: parent.width
                     text: qsTr("Sync clipboard")
-                    font.pointSize:  12
+                    font.pointSize: Theme.typeBody
                     checked: StreamingPreferences.syncClipboard
                     onCheckedChanged: {
                         StreamingPreferences.syncClipboard = checked
@@ -1429,14 +1494,14 @@ Flickable {
                 }
 
                 Row {
-                    spacing: 5
+                    spacing: Theme.s2
                     width: parent.width
 
                     CheckBox {
                         id: captureSysKeysCheck
                         hoverEnabled: true
                         text: qsTr("Capture system keyboard shortcuts")
-                        font.pointSize: 12
+                        font.pointSize: Theme.typeBody
                         enabled: SystemProperties.hasDesktopEnvironment
                         checked: StreamingPreferences.captureSysKeysMode !== StreamingPreferences.CSK_OFF || !SystemProperties.hasDesktopEnvironment
 
@@ -1508,7 +1573,7 @@ Flickable {
                     hoverEnabled: true
                     width: parent.width
                     text: qsTr("Use touchscreen as a virtual trackpad")
-                    font.pointSize:  12
+                    font.pointSize: Theme.typeBody
                     checked: !StreamingPreferences.absoluteTouchMode
                     onCheckedChanged: {
                         StreamingPreferences.absoluteTouchMode = !checked
@@ -1525,7 +1590,7 @@ Flickable {
                     hoverEnabled: true
                     width: parent.width
                     text: qsTr("Swap left and right mouse buttons")
-                    font.pointSize:  12
+                    font.pointSize: Theme.typeBody
                     checked: StreamingPreferences.swapMouseButtons
                     onCheckedChanged: {
                         StreamingPreferences.swapMouseButtons = checked
@@ -1537,7 +1602,7 @@ Flickable {
                     hoverEnabled: true
                     width: parent.width
                     text: qsTr("Reverse mouse scrolling direction")
-                    font.pointSize: 12
+                    font.pointSize: Theme.typeBody
                     checked: StreamingPreferences.reverseScrollDirection
                     onCheckedChanged: {
                         StreamingPreferences.reverseScrollDirection = checked
@@ -1546,42 +1611,43 @@ Flickable {
             }
         }
 
-        GroupBox {
+        SettingsCard {
             id: shortcutSettingsGroupBox
+            iconSource: "qrc:/res/ic_keyboard.svg"
             width: (parent.width - (parent.leftPadding + parent.rightPadding))
             padding: 12
-            title: "<font color=\"skyblue\">" + qsTr("Keyboard Shortcuts") + "</font>"
-            font.pointSize: 12
+            title: qsTr("Keyboard Shortcuts")
+            font.pointSize: Theme.typeBody
 
             Column {
                 anchors.fill: parent
-                spacing: 5
+                spacing: Theme.s2
 
                 Label {
                     width: parent.width
                     wrapMode: Text.Wrap
                     text: qsTr("Customize the keyboard shortcuts available while streaming. Each shortcut must include at least one modifier key (Ctrl, Alt, Shift, or Meta).")
-                    font.pointSize: 12
+                    font.pointSize: Theme.typeBody
                 }
 
                 Repeater {
                     model: shortcutListModel
 
                     Row {
-                        spacing: 5
+                        spacing: Theme.s2
                         width: parent.width
 
                         Label {
                             width: parent.width - shortcutBindingButton.width - shortcutResetButton.width - (parent.spacing * 2)
                             anchors.verticalCenter: parent.verticalCenter
                             text: modelData.name
-                            font.pointSize: 12
+                            font.pointSize: Theme.typeBody
                             elide: Text.ElideRight
                         }
 
                         Button {
                             id: shortcutBindingButton
-                            font.pointSize: 12
+                            font.pointSize: Theme.typeBody
                             text: StreamingPreferences[modelData.pref]
                             focusPolicy: Qt.StrongFocus
 
@@ -1597,7 +1663,7 @@ Flickable {
 
                         Button {
                             id: shortcutResetButton
-                            font.pointSize: 12
+                            font.pointSize: Theme.typeBody
                             text: qsTr("Reset")
 
                             ToolTip.delay: 1000
@@ -1614,22 +1680,23 @@ Flickable {
             }
         }
 
-        GroupBox {
+        SettingsCard {
             id: gamepadSettingsGroupBox
+            iconSource: "qrc:/res/ic_videogame_asset_white_48px.svg"
             width: (parent.width - (parent.leftPadding + parent.rightPadding))
             padding: 12
-            title: "<font color=\"skyblue\">" + qsTr("Gamepad Settings") + "</font>"
-            font.pointSize: 12
+            title: qsTr("Gamepad Settings")
+            font.pointSize: Theme.typeBody
 
             Column {
                 anchors.fill: parent
-                spacing: 5
+                spacing: Theme.s2
 
                 CheckBox {
                     id: swapFaceButtonsCheck
                     width: parent.width
                     text: qsTr("Swap A/B and X/Y gamepad buttons")
-                    font.pointSize: 12
+                    font.pointSize: Theme.typeBody
                     checked: StreamingPreferences.swapFaceButtons
                     onCheckedChanged: {
                         StreamingPreferences.swapFaceButtons = checked
@@ -1645,7 +1712,7 @@ Flickable {
                     id: singleControllerCheck
                     width: parent.width
                     text: qsTr("Force gamepad #1 always connected")
-                    font.pointSize:  12
+                    font.pointSize: Theme.typeBody
                     checked: !StreamingPreferences.multiController
                     onCheckedChanged: {
                         StreamingPreferences.multiController = !checked
@@ -1663,7 +1730,7 @@ Flickable {
                     hoverEnabled: true
                     width: parent.width
                     text: qsTr("Enable mouse control with gamepads by holding the 'Start' button")
-                    font.pointSize: 12
+                    font.pointSize: Theme.typeBody
                     checked: StreamingPreferences.gamepadMouse
                     onCheckedChanged: {
                         StreamingPreferences.gamepadMouse = checked
@@ -1674,7 +1741,7 @@ Flickable {
                     id: backgroundGamepadCheck
                     width: parent.width
                     text: qsTr("Process gamepad input when Moonlight is in the background")
-                    font.pointSize: 12
+                    font.pointSize: Theme.typeBody
                     visible: SystemProperties.hasDesktopEnvironment
                     checked: StreamingPreferences.backgroundGamepad
                     onCheckedChanged: {
@@ -1689,22 +1756,23 @@ Flickable {
             }
         }
 
-        GroupBox {
+        SettingsCard {
             id: advancedSettingsGroupBox
+            iconSource: "qrc:/res/ic_tune.svg"
             width: (parent.width - (parent.leftPadding + parent.rightPadding))
             padding: 12
-            title: "<font color=\"skyblue\">" + qsTr("Advanced Settings") + "</font>"
-            font.pointSize: 12
+            title: qsTr("Advanced Settings")
+            font.pointSize: Theme.typeBody
 
             Column {
                 anchors.fill: parent
-                spacing: 5
+                spacing: Theme.s2
 
                 Label {
                     width: parent.width
                     id: resVDSTitle
                     text: qsTr("Video decoder")
-                    font.pointSize: 12
+                    font.pointSize: Theme.typeBody
                     wrapMode: Text.Wrap
                 }
 
@@ -1752,7 +1820,7 @@ Flickable {
                     width: parent.width
                     id: resVCCTitle
                     text: qsTr("Video codec")
-                    font.pointSize: 12
+                    font.pointSize: Theme.typeBody
                     wrapMode: Text.Wrap
                 }
 
@@ -1809,7 +1877,7 @@ Flickable {
                     width: parent.width
                     id: rendererTitle
                     text: qsTr("Renderer")
-                    font.pointSize: 12
+                    font.pointSize: Theme.typeBody
                     wrapMode: Text.Wrap
                     visible: SystemProperties.isDarwin
                 }
@@ -1865,7 +1933,7 @@ Flickable {
                     id: enableYUV444
                     width: parent.width
                     text: qsTr("Enable YUV 4:4:4")
-                    font.pointSize: 12
+                    font.pointSize: Theme.typeBody
 
                     checked: StreamingPreferences.enableYUV444
                     onCheckedChanged: {
@@ -1895,7 +1963,7 @@ Flickable {
                     id: unlockBitrate
                     width: parent.width
                     text: qsTr("Unlock bitrate limit (Experimental)")
-                    font.pointSize: 12
+                    font.pointSize: Theme.typeBody
 
                     checked: StreamingPreferences.unlockBitrate
                     onCheckedChanged: {
@@ -1914,7 +1982,7 @@ Flickable {
                     id: enableMdns
                     width: parent.width
                     text: qsTr("Automatically find PCs on the local network (Recommended)")
-                    font.pointSize: 12
+                    font.pointSize: Theme.typeBody
                     checked: StreamingPreferences.enableMdns
                     onCheckedChanged: {
                         // This is called on init, so only do the work if we've
@@ -1935,7 +2003,7 @@ Flickable {
                     id: detectNetworkBlocking
                     width: parent.width
                     text: qsTr("Automatically detect blocked connections (Recommended)")
-                    font.pointSize: 12
+                    font.pointSize: Theme.typeBody
                     checked: StreamingPreferences.detectNetworkBlocking
                     onCheckedChanged: {
                         StreamingPreferences.detectNetworkBlocking = checked
@@ -1946,7 +2014,7 @@ Flickable {
                     id: showPerformanceOverlay
                     width: parent.width
                     text: qsTr("Show performance stats while streaming")
-                    font.pointSize: 12
+                    font.pointSize: Theme.typeBody
                     checked: StreamingPreferences.showPerformanceOverlay
                     onCheckedChanged: {
                         StreamingPreferences.showPerformanceOverlay = checked
@@ -2037,7 +2105,7 @@ Flickable {
                 width: shortcutCaptureColumn.width
                 wrapMode: Text.Wrap
                 text: qsTr("Press the new key combination for \"%1\". Press Esc to cancel.").arg(shortcutCaptureDialog.targetName)
-                font.pointSize: 12
+                font.pointSize: Theme.typeBody
             }
 
             Label {
@@ -2045,7 +2113,7 @@ Flickable {
                 width: shortcutCaptureColumn.width
                 wrapMode: Text.Wrap
                 color: "red"
-                font.pointSize: 12
+                font.pointSize: Theme.typeBody
             }
         }
 

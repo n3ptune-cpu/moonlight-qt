@@ -203,7 +203,7 @@ Item {
 
     Row {
         anchors.centerIn: parent
-        spacing: 5
+        spacing: Theme.s3
 
         BusyIndicator {
             id: stageSpinner
@@ -215,7 +215,9 @@ Item {
             id: stageLabel
             height: stageSpinner.height
             text: stageText
-            font.pointSize: 20
+            font.pointSize: Theme.typeTitle
+            font.weight: Font.DemiBold
+            color: Theme.textPrimary
             verticalAlignment: Text.AlignVCenter
 
             wrapMode: Text.Wrap
@@ -225,9 +227,10 @@ Item {
     Label {
         id: hintText
         anchors.bottom: parent.bottom
-        anchors.bottomMargin: 50
+        anchors.bottomMargin: 48
         anchors.horizontalCenter: parent.horizontalCenter
-        font.pointSize: 18
+        font.pointSize: Theme.typeBody
+        color: Theme.textSecondary
         verticalAlignment: Text.AlignVCenter
 
         wrapMode: Text.Wrap

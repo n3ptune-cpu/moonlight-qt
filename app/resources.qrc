@@ -18,6 +18,21 @@
         <file>res/baseline-error_outline-24px.svg</file>
         <file>res/baseline-check_circle_outline-24px.svg</file>
         <file>res/discord.svg</file>
+        <file>res/ic_help_outline.svg</file>
+        <file>res/ic_update.svg</file>
+        <file>res/ic_add.svg</file>
+        <file>res/ic_volume.svg</file>
+        <file>res/ic_dns.svg</file>
+        <file>res/ic_web_asset.svg</file>
+        <file>res/ic_mouse.svg</file>
+        <file>res/ic_keyboard.svg</file>
+        <file>res/ic_tune.svg</file>
+        <file>res/ic_apps.svg</file>
+        <file>res/ic_power.svg</file>
+        <file>res/ic_edit.svg</file>
+        <file>res/ic_delete.svg</file>
+        <file>res/ic_info_outline.svg</file>
+        <file>res/ic_visibility_off.svg</file>
         <file>languages/qml_de.ts</file>
         <file>languages/qml_de.qm</file>
         <file>languages/qml_fr.ts</file>

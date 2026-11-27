@@ -49,6 +49,12 @@ static bool ParseShortcutTokens(const QString& shortcut,
     scanCode = SDL_SCANCODE_UNKNOWN;
     modMask = 0;
 
+    // Sanity cap: valid shortcuts are a handful of tokens long, and this
+    // string comes from an editable settings file.
+    if (shortcut.length() > 64) {
+        return false;
+    }
+
 #if QT_VERSION >= QT_VERSION_CHECK(5, 14, 0)
     QStringList tokens = shortcut.split('+', Qt::SkipEmptyParts);
 #else
@@ -117,8 +123,6 @@ static bool ParseShortcutString(const QString& shortcut, const char* defaultShor
                 qPrintable(shortcut), defaultShortcut);
     return ParseShortcutTokens(QString(defaultShortcut), keyCode, scanCode, modMask);
 }
-
-
 
 SdlInputHandler::SdlInputHandler(StreamingPreferences& prefs, int streamWidth, int streamHeight)
     : m_MultiController(prefs.multiController),

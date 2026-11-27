@@ -67,7 +67,7 @@ Item {
             id: stageLabel
             height: stageSpinner.height
             text: stageText
-            font.pointSize: 20
+            font.pointSize: Theme.typeTitle
             verticalAlignment: Text.AlignVCenter
 
             wrapMode: Text.Wrap

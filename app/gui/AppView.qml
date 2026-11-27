@@ -16,8 +16,8 @@ CenteredGridView {
     id: appGrid
     focus: true
     activeFocusOnTab: true
-    topMargin: 20
-    bottomMargin: 5
+    topMargin: Theme.s6
+    bottomMargin: Theme.s6
     cellWidth: 230; cellHeight: 297;
 
     function computerLost()
@@ -116,25 +116,37 @@ CenteredGridView {
             ToolTip.visible: (parent.hovered || parent.highlighted) && (!appNameText || appNameText.truncated)
         }
 
+        // Non-interactive hairline outline on top of the box art
+        Rectangle {
+            anchors.horizontalCenter: parent.horizontalCenter
+            y: appIcon.y
+            width: appIcon.width
+            height: appIcon.height
+            color: "transparent"
+            border.width: 1
+            border.color: Theme.hairline
+        }
+
         Loader {
             active: model.running
             asynchronous: true
-            anchors.fill: appIcon
+            anchors.horizontalCenter: parent.horizontalCenter
+            y: appIcon.y + appIcon.height - 52
+            z: 1
 
-            sourceComponent: Item {
+            sourceComponent: Row {
+                spacing: Theme.s2
+
                 RoundButton {
                     // Don't steal focus from the toolbar buttons
                     focusPolicy: Qt.NoFocus
 
-                    anchors.horizontalCenterOffset: appIcon.isPlaceholder ? -47 : 0
-                    anchors.verticalCenterOffset: appIcon.isPlaceholder ? -75 : -60
-                    anchors.centerIn: parent
-                    implicitWidth: 85
-                    implicitHeight: 85
+                    implicitWidth: 44
+                    implicitHeight: 44
 
                     icon.source: "qrc:/res/play_arrow_FILL1_wght700_GRAD200_opsz48.svg"
-                    icon.width: 75
-                    icon.height: 75
+                    icon.width: 24
+                    icon.height: 24
 
                     onClicked: {
                         launchOrResumeSelectedApp(true)
@@ -145,22 +157,21 @@ CenteredGridView {
                     ToolTip.timeout: 3000
                     ToolTip.visible: hovered
 
-                    Material.background: "#D0808080"
+                    Material.background: "transparent"
+                    Material.foreground: Theme.textPrimary
+                    Material.elevation: 0
                 }
 
                 RoundButton {
                     // Don't steal focus from the toolbar buttons
                     focusPolicy: Qt.NoFocus
 
-                    anchors.horizontalCenterOffset: appIcon.isPlaceholder ? 47 : 0
-                    anchors.verticalCenterOffset: appIcon.isPlaceholder ? -75 : 60
-                    anchors.centerIn: parent
-                    implicitWidth: 85
-                    implicitHeight: 85
+                    implicitWidth: 44
+                    implicitHeight: 44
 
                     icon.source: "qrc:/res/stop_FILL1_wght700_GRAD200_opsz48.svg"
-                    icon.width: 75
-                    icon.height: 75
+                    icon.width: 24
+                    icon.height: 24
 
                     onClicked: {
                         doQuitGame()
@@ -171,7 +182,9 @@ CenteredGridView {
                     ToolTip.timeout: 3000
                     ToolTip.visible: hovered
 
-                    Material.background: "#D0808080"
+                    Material.background: "transparent"
+                    Material.foreground: Theme.textPrimary
+                    Material.elevation: 0
                 }
             }
         }
@@ -193,9 +206,11 @@ CenteredGridView {
             sourceComponent: Label {
                 id: appNameText
                 text: model.name
-                font.pointSize: 22
-                leftPadding: 20
-                rightPadding: 20
+                font.pointSize: Theme.typeCardName
+                font.weight: Font.DemiBold
+                color: Theme.textPrimary
+                leftPadding: Theme.s3
+                rightPadding: Theme.s3
                 verticalAlignment: Text.AlignVCenter
                 horizontalAlignment: Text.AlignHCenter
                 wrapMode: Text.Wrap
@@ -228,13 +243,10 @@ CenteredGridView {
         }
 
         onClicked: {
-            // Only allow clicking on the box art for non-running games.
-            // For running games, buttons will appear to resume or quit which
-            // will handle starting the game and clicks on the box art will
-            // be ignored.
-            if (!model.running) {
-                launchOrResumeSelectedApp(true)
-            }
+            // Clicking a running app's cover resumes its session. Clicking
+            // a non-running app launches it (quitting any currently running
+            // app first, with a confirmation dialog).
+            launchOrResumeSelectedApp(!model.running)
         }
 
         onPressAndHold: {
@@ -297,10 +309,16 @@ CenteredGridView {
                 initiator: appContextMenuLoader.parent
                 NavigableMenuItem {
                     text: model.running ? qsTr("Resume Game") : qsTr("Launch Game")
-                    onTriggered: launchOrResumeSelectedApp(true)
+                    icon.source: "qrc:/res/play_arrow_FILL1_wght700_GRAD200_opsz48.svg"
+                    icon.width: 18
+                    icon.height: 18
+                                        onTriggered: launchOrResumeSelectedApp(true)
                 }
                 NavigableMenuItem {
                     text: qsTr("Quit Game")
+                    icon.source: "qrc:/res/stop_FILL1_wght700_GRAD200_opsz48.svg"
+                    icon.width: 18
+                    icon.height: 18
                     onTriggered: doQuitGame()
                     visible: model.running
                 }
@@ -308,7 +326,10 @@ CenteredGridView {
                     checkable: true
                     checked: model.directLaunch
                     text: qsTr("Direct Launch")
-                    onTriggered: appModel.setAppDirectLaunch(model.index, !model.directLaunch)
+                    icon.source: "qrc:/res/ic_add.svg"
+                    icon.width: 18
+                    icon.height: 18
+                                        onTriggered: appModel.setAppDirectLaunch(model.index, !model.directLaunch)
                     enabled: !model.hidden
 
                     ToolTip.text: qsTr("Launch this app immediately when the host is selected, bypassing the app selection grid.")
@@ -320,7 +341,10 @@ CenteredGridView {
                     checkable: true
                     checked: model.hidden
                     text: qsTr("Hide Game")
-                    onTriggered: appModel.setAppHidden(model.index, !model.hidden)
+                    icon.source: "qrc:/res/ic_visibility_off.svg"
+                    icon.width: 18
+                    icon.height: 18
+                                        onTriggered: appModel.setAppHidden(model.index, !model.hidden)
                     enabled: model.hidden || (!model.running && !model.directLaunch)
 
                     ToolTip.text: qsTr("Hide this game from the app grid. To access hidden games, right-click on the host and choose %1.").arg(qsTr("View All Apps"))
@@ -334,12 +358,13 @@ CenteredGridView {
 
     Row {
         anchors.centerIn: parent
-        spacing: 5
+        spacing: Theme.s3
         visible: appGrid.count === 0
 
         Label {
-            text: qsTr("This computer doesn't seem to have any applications or some applications are hidden")
-            font.pointSize: 20
+            text: qsTr("No apps found on this PC")
+            font.pointSize: Theme.typeBody
+            color: Theme.textSecondary
             verticalAlignment: Text.AlignVCenter
             wrapMode: Text.Wrap
         }
