@@ -3,6 +3,8 @@
 #include "utils.h"
 
 #include <QDebug>
+#include <QDir>
+#include <QStandardPaths>
 
 #include <openssl/pem.h>
 #include <openssl/rsa.h>
@@ -289,6 +291,12 @@ IdentityManager::getSslConfig()
     sslConfig.setLocalCertificate(getSslCertificate());
     sslConfig.setPrivateKey(getSslKey());
     return sslConfig;
+}
+
+QString
+IdentityManager::getProfileName()
+{
+    return m_InstanceQualifier.isEmpty() ? QStringLiteral("default") : m_InstanceQualifier;
 }
 
 QString

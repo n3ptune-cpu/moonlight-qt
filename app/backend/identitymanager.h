@@ -20,6 +20,10 @@ public:
     QString
     getUniqueId();
 
+    // "default" when this process shares the main settings store
+    QString
+    getProfileName();
+
     QByteArray
     getCertificate();
 

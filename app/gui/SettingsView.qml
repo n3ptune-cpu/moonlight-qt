@@ -1433,6 +1433,15 @@ Flickable {
                                   qsTr("The first instance keeps your existing identity. Additional instances must be paired with each host once, like a new device.") + "\n\n" +
                                   qsTr("NOTE: Restart all running instances after changing this option. Keep launching instances in the same order, or use 'Moonlight.exe -instance <name>' for a fixed identity. Gamepad input may be mirrored to all running sessions.")
                 }
+
+                Label {
+                    width: parent.width
+                    visible: StreamingPreferences.allowMultipleInstances
+                    text: qsTr("This window's profile:") + " " + (StreamingPreferences.instanceProfile === "default" ? qsTr("main") : StreamingPreferences.instanceProfile)
+                    font.pointSize: Theme.typeSecondary
+                    color: Theme.textMuted
+                    wrapMode: Text.Wrap
+                }
             }
         }
     }

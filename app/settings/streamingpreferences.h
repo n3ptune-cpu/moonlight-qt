@@ -159,6 +159,10 @@ public:
     Q_PROPERTY(CaptureSysKeysMode captureSysKeysMode MEMBER captureSysKeysMode NOTIFY captureSysKeysModeChanged)
     Q_PROPERTY(Language language MEMBER language NOTIFY languageChanged);
     Q_PROPERTY(bool allowMultipleInstances MEMBER allowMultipleInstances NOTIFY allowMultipleInstancesChanged)
+    // Which settings profile this window is using ("default" for the main
+    // one; set at process startup from the claimed instance slot or the
+    // -instance option)
+    Q_PROPERTY(QString instanceProfile MEMBER instanceProfile CONSTANT)
     Q_PROPERTY(QString shortcutQuit MEMBER shortcutQuit NOTIFY shortcutsChanged)
     Q_PROPERTY(QString shortcutUngrabInput MEMBER shortcutUngrabInput NOTIFY shortcutsChanged)
     Q_PROPERTY(QString shortcutToggleFullScreen MEMBER shortcutToggleFullScreen NOTIFY shortcutsChanged)
@@ -222,6 +226,7 @@ public:
     CaptureSysKeysMode captureSysKeysMode;
     RendererSelection rendererSelection;
     bool allowMultipleInstances;
+    QString instanceProfile;
 
     // Stream keyboard shortcuts ("Ctrl+Alt+Shift+Key" format)
     QString shortcutQuit;

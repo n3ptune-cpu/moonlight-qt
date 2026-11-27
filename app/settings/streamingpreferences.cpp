@@ -1,4 +1,5 @@
 #include "streamingpreferences.h"
+#include "backend/identitymanager.h"
 #include "utils.h"
 
 #include <QSettings>
@@ -233,6 +234,8 @@ void StreamingPreferences::reload()
         videoCodecConfig = VCC_AUTO;
         enableHdr = true;
     }
+
+    instanceProfile = IdentityManager::get()->getProfileName();
 }
 
 bool StreamingPreferences::retranslate()
