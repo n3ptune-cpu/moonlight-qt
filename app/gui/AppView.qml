@@ -219,19 +219,24 @@ CenteredGridView {
         }
 
         function launchOrResumeSelectedApp(quitExistingApp)
-        {
-            // Always proceed with the launch, even when another app is
-            // already running on the host: hosts that support concurrent
-            // sessions (Apollo) will run both, and hosts that don't will
-            // replace the running app server-side.
-            var component = Qt.createComponent("StreamSegue.qml")
-            var segue = component.createObject(stackView, {
-                                                   "appName": model.name,
-                                                   "session": appModel.createSessionForApp(index),
-                                                   "isResume": runningId === model.appid
-                                               })
-            stackView.push(segue)
-        }
+		{
+			var runningId = appModel.getRunningAppId()
+			var component = Qt.createComponent("StreamSegue.qml")
+			if (component.status !== Component.Ready) {
+				console.error("StreamSegue component error:", component.errorString())
+				return
+			}
+			var segue = component.createObject(stackView, {
+				"appName": model.name,
+				"session": appModel.createSessionForApp(index),
+				"isResume": runningId === model.appid
+			})
+			if (segue === null) {
+				console.error("Failed to create StreamSegue object")
+				return
+			}
+			stackView.push(segue)
+		}
 
         onClicked: {
             // Clicking any cover launches or resumes that app without
