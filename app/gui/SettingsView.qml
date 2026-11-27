@@ -93,6 +93,22 @@ Flickable {
         StreamingPreferences.save()
     }
 
+    // Actions offered in the stream shortcut editor, in display order.
+    // "pref" is the StreamingPreferences property holding the binding.
+    property var shortcutListModel: [
+        { name: qsTr("Quit session"), pref: "shortcutQuit" },
+        { name: qsTr("Quit app and exit Moonlight"), pref: "shortcutQuitAndExit" },
+        { name: qsTr("Toggle fullscreen"), pref: "shortcutToggleFullScreen" },
+        { name: qsTr("Minimize session"), pref: "shortcutToggleMinimize" },
+        { name: qsTr("Toggle performance stats overlay"), pref: "shortcutToggleStatsOverlay" },
+        { name: qsTr("Toggle mouse remote desktop mode"), pref: "shortcutToggleMouseMode" },
+        { name: qsTr("Toggle mouse cursor hiding"), pref: "shortcutToggleCursorHide" },
+        { name: qsTr("Toggle mouse pointer region lock"), pref: "shortcutTogglePointerRegionLock" },
+        { name: qsTr("Toggle keyboard grab"), pref: "shortcutToggleKeyboardGrab" },
+        { name: qsTr("Ungrab input"), pref: "shortcutUngrabInput" },
+        { name: qsTr("Paste clipboard text as keystrokes"), pref: "shortcutPasteText" }
+    ]
+
     Column {
         padding: 10
         id: settingsColumn1
@@ -253,15 +269,45 @@ Flickable {
                                 is_custom: false
                             }
                             ListElement {
+                                text: qsTr("800p (16:10)")
+                                video_width: "1280"
+                                video_height: "800"
+                                is_custom: false
+                            }
+                            ListElement {
+                                text: qsTr("900p (16:10)")
+                                video_width: "1440"
+                                video_height: "900"
+                                is_custom: false
+                            }
+                            ListElement {
+                                text: qsTr("1050p (16:10)")
+                                video_width: "1680"
+                                video_height: "1050"
+                                is_custom: false
+                            }
+                            ListElement {
                                 text: qsTr("1080p")
                                 video_width: "1920"
                                 video_height: "1080"
                                 is_custom: false
                             }
                             ListElement {
+                                text: qsTr("1200p (16:10)")
+                                video_width: "1920"
+                                video_height: "1200"
+                                is_custom: false
+                            }
+                            ListElement {
                                 text: qsTr("1440p")
                                 video_width: "2560"
                                 video_height: "1440"
+                                is_custom: false
+                            }
+                            ListElement {
+                                text: qsTr("1600p (16:10)")
+                                video_width: "2560"
+                                video_height: "1600"
                                 is_custom: false
                             }
                             ListElement {
@@ -1305,6 +1351,24 @@ Flickable {
                     ToolTip.visible: hovered
                     ToolTip.text: qsTr("Prevents the screensaver from starting or the display from going to sleep while streaming.")
                 }
+
+                CheckBox {
+                    id: allowMultipleInstancesCheck
+                    width: parent.width
+                    text: qsTr("Allow multiple simultaneous sessions")
+                    font.pointSize: 12
+                    checked: StreamingPreferences.allowMultipleInstances
+                    onCheckedChanged: {
+                        StreamingPreferences.allowMultipleInstances = checked
+                    }
+
+                    ToolTip.delay: 1000
+                    ToolTip.timeout: 10000
+                    ToolTip.visible: hovered
+                    ToolTip.text: qsTr("Allows running multiple Moonlight instances at the same time, each with its own client identity so the host treats them as separate clients. This is required for concurrent sessions with hosts that support per-client virtual displays.") + "\n\n" +
+                                  qsTr("The first instance keeps your existing identity. Additional instances must be paired with each host once, like a new device.") + "\n\n" +
+                                  qsTr("NOTE: Restart all running instances after changing this option. Keep launching instances in the same order, or use 'Moonlight.exe -instance <name>' for a fixed identity. Gamepad input may be mirrored to all running sessions.")
+                }
             }
         }
     }
@@ -1343,7 +1407,7 @@ Flickable {
                     ToolTip.timeout: 10000
                     ToolTip.visible: hovered
                     ToolTip.text: qsTr("This enables seamless mouse control without capturing the client's mouse cursor. It is ideal for remote desktop usage but will not work in most games.") + " " +
-                                  qsTr("You can toggle this while streaming using Ctrl+Alt+Shift+M.") + "\n\n" +
+                                  qsTr("You can toggle this while streaming using %1.").arg(StreamingPreferences.shortcutToggleMouseMode) + "\n\n" +
                                   qsTr("NOTE: Due to a bug in GeForce Experience, this option may not work properly if your host PC has multiple monitors.")
                 }
 
@@ -1460,6 +1524,74 @@ Flickable {
                     checked: StreamingPreferences.reverseScrollDirection
                     onCheckedChanged: {
                         StreamingPreferences.reverseScrollDirection = checked
+                    }
+                }
+            }
+        }
+
+        GroupBox {
+            id: shortcutSettingsGroupBox
+            width: (parent.width - (parent.leftPadding + parent.rightPadding))
+            padding: 12
+            title: "<font color=\"skyblue\">" + qsTr("Keyboard Shortcuts") + "</font>"
+            font.pointSize: 12
+
+            Column {
+                anchors.fill: parent
+                spacing: 5
+
+                Label {
+                    width: parent.width
+                    wrapMode: Text.Wrap
+                    text: qsTr("Customize the keyboard shortcuts available while streaming. Each shortcut must include at least one modifier key (Ctrl, Alt, Shift, or Meta).")
+                    font.pointSize: 12
+                }
+
+                Repeater {
+                    model: shortcutListModel
+
+                    Row {
+                        spacing: 5
+                        width: parent.width
+
+                        Label {
+                            width: parent.width - shortcutBindingButton.width - shortcutResetButton.width - (parent.spacing * 2)
+                            anchors.verticalCenter: parent.verticalCenter
+                            text: modelData.name
+                            font.pointSize: 12
+                            elide: Text.ElideRight
+                        }
+
+                        Button {
+                            id: shortcutBindingButton
+                            font.pointSize: 12
+                            text: StreamingPreferences[modelData.pref]
+                            focusPolicy: Qt.StrongFocus
+
+                            ToolTip.delay: 1000
+                            ToolTip.timeout: 5000
+                            ToolTip.visible: hovered
+                            ToolTip.text: qsTr("Click, then press the new key combination to change this shortcut.")
+
+                            onClicked: {
+                                shortcutCaptureDialog.openFor(modelData.pref, modelData.name)
+                            }
+                        }
+
+                        Button {
+                            id: shortcutResetButton
+                            font.pointSize: 12
+                            text: qsTr("Reset")
+
+                            ToolTip.delay: 1000
+                            ToolTip.timeout: 5000
+                            ToolTip.visible: hovered
+                            ToolTip.text: qsTr("Restore the default shortcut.")
+
+                            onClicked: {
+                                StreamingPreferences[modelData.pref] = StreamingPreferences.getDefaultShortcut(modelData.pref)
+                            }
+                        }
                     }
                 }
             }
@@ -1807,10 +1939,102 @@ Flickable {
                     ToolTip.timeout: 5000
                     ToolTip.visible: hovered
                     ToolTip.text: qsTr("Display real-time stream performance information while streaming.") + "\n\n" +
-                                  qsTr("You can toggle it at any time while streaming using Ctrl+Alt+Shift+S or Select+L1+R1+X.") + "\n\n" +
+                                  qsTr("You can toggle it at any time while streaming using %1 or Select+L1+R1+X.").arg(StreamingPreferences.shortcutToggleStatsOverlay) + "\n\n" +
                                   qsTr("The performance overlay is not supported on Steam Link or Raspberry Pi.")
                 }
             }
+        }
+    }
+
+    NavigableDialog {
+        id: shortcutCaptureDialog
+
+        function openFor(pref, name) {
+            targetPref = pref
+            targetName = name
+            open()
+        }
+
+        // The StreamingPreferences property to update when a combination is captured
+        property string targetPref: ""
+        property string targetName: ""
+
+        title: qsTr("Set Shortcut: %1").arg(targetName)
+        standardButtons: Dialog.Cancel
+
+        contentItem: Column {
+            id: shortcutCaptureColumn
+            spacing: 10
+
+            // Invisible item that holds keyboard focus while the dialog
+            // is open, so all key presses reach our capture handler.
+            Item {
+                id: shortcutCaptureItem
+                width: 1
+                height: 1
+
+                Keys.onPressed: {
+                    event.accepted = true
+
+                    if (event.key === Qt.Key_Escape) {
+                        // Esc cancels the capture
+                        shortcutCaptureDialog.reject()
+                        return
+                    }
+
+                    // Ignore presses of the modifier keys themselves
+                    if (event.key === Qt.Key_Control || event.key === Qt.Key_Alt ||
+                            event.key === Qt.Key_Shift || event.key === Qt.Key_Meta ||
+                            event.key === Qt.Key_AltGr) {
+                        return
+                    }
+
+                    var mods = event.modifiers & (Qt.ControlModifier | Qt.AltModifier |
+                                                  Qt.ShiftModifier | Qt.MetaModifier)
+                    if (mods === 0) {
+                        captureStatusLabel.text = qsTr("Shortcuts must include at least one modifier key (Ctrl, Alt, Shift, or Meta).")
+                        return
+                    }
+
+                    var newShortcut = StreamingPreferences.shortcutFromKeyEvent(event.key, event.modifiers)
+                    if (newShortcut.length === 0) {
+                        captureStatusLabel.text = qsTr("That key is not supported for shortcuts.")
+                        return
+                    }
+
+                    // Reject combinations already bound to another action
+                    for (var i = 0; i < shortcutListModel.length; i++) {
+                        if (shortcutListModel[i].pref !== shortcutCaptureDialog.targetPref &&
+                                StreamingPreferences[shortcutListModel[i].pref] === newShortcut) {
+                            captureStatusLabel.text = qsTr("That combination is already used by \"%1\".").arg(shortcutListModel[i].name)
+                            return
+                        }
+                    }
+
+                    StreamingPreferences[shortcutCaptureDialog.targetPref] = newShortcut
+                    shortcutCaptureDialog.close()
+                }
+            }
+
+            Label {
+                width: shortcutCaptureColumn.width
+                wrapMode: Text.Wrap
+                text: qsTr("Press the new key combination for \"%1\". Press Esc to cancel.").arg(shortcutCaptureDialog.targetName)
+                font.pointSize: 12
+            }
+
+            Label {
+                id: captureStatusLabel
+                width: shortcutCaptureColumn.width
+                wrapMode: Text.Wrap
+                color: "red"
+                font.pointSize: 12
+            }
+        }
+
+        onOpened: {
+            captureStatusLabel.text = ""
+            shortcutCaptureItem.forceActiveFocus()
         }
     }
 }

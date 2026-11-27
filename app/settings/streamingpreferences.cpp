@@ -52,6 +52,39 @@
 #define SER_KEEPAWAKE "keepawake"
 #define SER_LANGUAGE "language"
 #define SER_RENDERER "renderer"
+#define SER_MULTIINSTANCE "multiinstance"
+#define SER_SHORTCUT_QUIT "shortcutquit"
+#define SER_SHORTCUT_UNGRAB "shortcutungrab"
+#define SER_SHORTCUT_FULLSCREEN "shortcutfullscreen"
+#define SER_SHORTCUT_STATS "shortcutstats"
+#define SER_SHORTCUT_MOUSEMODE "shortcutmousemode"
+#define SER_SHORTCUT_CURSORHIDE "shortcutcursorhide"
+#define SER_SHORTCUT_MINIMIZE "shortcutminimize"
+#define SER_SHORTCUT_PASTE "shortcutpaste"
+#define SER_SHORTCUT_POINTERLOCK "shortcutpointerlock"
+#define SER_SHORTCUT_QUITANDEXIT "shortcutquitandexit"
+#define SER_SHORTCUT_KEYBOARDGRAB "shortcutkeyboardgrab"
+
+// Shortcut preferences are stored as "Ctrl+Alt+Shift+Key" strings.
+// The key name is an SDL key name (case-insensitive), so the input
+// handler can resolve it without any additional mapping.
+static const struct {
+    const char* setting;
+    const char* pref;
+    const char* defaultShortcut;
+} k_ShortcutPrefs[] = {
+    { SER_SHORTCUT_QUIT, "shortcutQuit", "Ctrl+Alt+Shift+Q" },
+    { SER_SHORTCUT_UNGRAB, "shortcutUngrabInput", "Ctrl+Alt+Shift+Z" },
+    { SER_SHORTCUT_FULLSCREEN, "shortcutToggleFullScreen", "Ctrl+Alt+Shift+X" },
+    { SER_SHORTCUT_STATS, "shortcutToggleStatsOverlay", "Ctrl+Alt+Shift+S" },
+    { SER_SHORTCUT_MOUSEMODE, "shortcutToggleMouseMode", "Ctrl+Alt+Shift+M" },
+    { SER_SHORTCUT_CURSORHIDE, "shortcutToggleCursorHide", "Ctrl+Alt+Shift+C" },
+    { SER_SHORTCUT_MINIMIZE, "shortcutToggleMinimize", "Ctrl+Alt+Shift+D" },
+    { SER_SHORTCUT_PASTE, "shortcutPasteText", "Ctrl+Alt+Shift+V" },
+    { SER_SHORTCUT_POINTERLOCK, "shortcutTogglePointerRegionLock", "Ctrl+Alt+Shift+L" },
+    { SER_SHORTCUT_QUITANDEXIT, "shortcutQuitAndExit", "Ctrl+Alt+Shift+E" },
+    { SER_SHORTCUT_KEYBOARDGRAB, "shortcutToggleKeyboardGrab", "Ctrl+Alt+Shift+K" },
+};
 
 #define CURRENT_DEFAULT_VER 2
 
@@ -171,6 +204,11 @@ void StreamingPreferences::reload()
                                                                                                                  : UIDisplayMode::UI_MAXIMIZED)).toInt());
     language = static_cast<Language>(settings.value(SER_LANGUAGE,
                                                     static_cast<int>(Language::LANG_AUTO)).toInt());
+    allowMultipleInstances = settings.value(SER_MULTIINSTANCE, false).toBool();
+
+    for (const auto& shortcutPref : k_ShortcutPrefs) {
+        setProperty(shortcutPref.pref, settings.value(shortcutPref.setting, shortcutPref.defaultShortcut).toString());
+    }
 
 
     // Perform default settings updates as required based on last default version
@@ -362,6 +400,174 @@ void StreamingPreferences::save()
     settings.setValue(SER_SWAPFACEBUTTONS, swapFaceButtons);
     settings.setValue(SER_CAPTURESYSKEYS, captureSysKeysMode);
     settings.setValue(SER_KEEPAWAKE, keepAwake);
+    settings.setValue(SER_MULTIINSTANCE, allowMultipleInstances);
+
+    for (const auto& shortcutPref : k_ShortcutPrefs) {
+        settings.setValue(shortcutPref.setting, property(shortcutPref.pref).toString());
+    }
+}
+
+QString StreamingPreferences::getDefaultShortcut(const QString& prefName)
+{
+    for (const auto& shortcutPref : k_ShortcutPrefs) {
+        if (prefName == shortcutPref.pref) {
+            return shortcutPref.defaultShortcut;
+        }
+    }
+
+    return QString();
+}
+
+QString StreamingPreferences::shortcutFromKeyEvent(int key, int modifiers)
+{
+    // Shortcuts must include at least one real modifier. KeypadModifier is
+    // not counted, since it only indicates the physical key location.
+    int mods = modifiers & (Qt::ShiftModifier | Qt::ControlModifier |
+                            Qt::AltModifier | Qt::MetaModifier);
+    if (mods == 0) {
+        return QString();
+    }
+
+    bool keypad = modifiers & Qt::KeypadModifier;
+    QString keyName;
+
+    if (key >= Qt::Key_F1 && key <= Qt::Key_F24) {
+        keyName = QString("F") + QString::number(key - Qt::Key_F1 + 1);
+    }
+    else if (key >= Qt::Key_A && key <= Qt::Key_Z) {
+        keyName = QChar(key);
+    }
+    else if (!keypad && key >= Qt::Key_0 && key <= Qt::Key_9) {
+        keyName = QChar(key);
+    }
+    else if (keypad && key >= Qt::Key_0 && key <= Qt::Key_9) {
+        keyName = QString("Keypad ") + QChar(key);
+    }
+    else {
+        switch (key) {
+        case Qt::Key_Space:
+            keyName = "Space";
+            break;
+        case Qt::Key_Return:
+            keyName = "Return";
+            break;
+        case Qt::Key_Enter:
+            keyName = "Keypad Enter";
+            break;
+        case Qt::Key_Escape:
+            keyName = "Escape";
+            break;
+        case Qt::Key_Tab:
+            keyName = "Tab";
+            break;
+        case Qt::Key_Backspace:
+            keyName = "Backspace";
+            break;
+        case Qt::Key_Insert:
+            keyName = "Insert";
+            break;
+        case Qt::Key_Delete:
+            keyName = "Delete";
+            break;
+        case Qt::Key_Home:
+            keyName = "Home";
+            break;
+        case Qt::Key_End:
+            keyName = "End";
+            break;
+        case Qt::Key_PageUp:
+            keyName = "PageUp";
+            break;
+        case Qt::Key_PageDown:
+            keyName = "PageDown";
+            break;
+        case Qt::Key_Up:
+            keyName = "Up";
+            break;
+        case Qt::Key_Down:
+            keyName = "Down";
+            break;
+        case Qt::Key_Left:
+            keyName = "Left";
+            break;
+        case Qt::Key_Right:
+            keyName = "Right";
+            break;
+        case Qt::Key_CapsLock:
+            keyName = "Caps Lock";
+            break;
+        case Qt::Key_NumLock:
+            keyName = "Num Lock";
+            break;
+        case Qt::Key_ScrollLock:
+            keyName = "Scroll Lock";
+            break;
+        case Qt::Key_Print:
+            keyName = "Print Screen";
+            break;
+        case Qt::Key_Pause:
+            keyName = "Pause";
+            break;
+        case Qt::Key_Minus:
+            keyName = keypad ? "Keypad Minus" : "Minus";
+            break;
+        case Qt::Key_Plus:
+            keyName = keypad ? "Keypad Plus" : "Plus";
+            break;
+        case Qt::Key_Asterisk:
+            keyName = keypad ? "Keypad Multiply" : "Asterisk";
+            break;
+        case Qt::Key_Period:
+            keyName = keypad ? "Keypad Period" : "Period";
+            break;
+        case Qt::Key_Equal:
+            keyName = keypad ? "Keypad Equals" : "Equals";
+            break;
+        case Qt::Key_BracketLeft:
+            keyName = "Left Bracket";
+            break;
+        case Qt::Key_BracketRight:
+            keyName = "Right Bracket";
+            break;
+        case Qt::Key_Backslash:
+            keyName = "Backslash";
+            break;
+        case Qt::Key_Semicolon:
+            keyName = "Semicolon";
+            break;
+        case Qt::Key_Apostrophe:
+            keyName = "Apostrophe";
+            break;
+        case Qt::Key_QuoteLeft:
+            keyName = "Grave Accent";
+            break;
+        case Qt::Key_Comma:
+            keyName = "Comma";
+            break;
+        case Qt::Key_Slash:
+            keyName = keypad ? "Keypad Divide" : "Slash";
+            break;
+        default:
+            // Unsupported key
+            return QString();
+        }
+    }
+
+    QString shortcut;
+    if (mods & Qt::ControlModifier) {
+        shortcut += "Ctrl+";
+    }
+    if (mods & Qt::AltModifier) {
+        shortcut += "Alt+";
+    }
+    if (mods & Qt::ShiftModifier) {
+        shortcut += "Shift+";
+    }
+    if (mods & Qt::MetaModifier) {
+        shortcut += "Meta+";
+    }
+
+    return shortcut + keyName;
 }
 
 int StreamingPreferences::getDefaultBitrate(int width, int height, int fps, bool yuv444)

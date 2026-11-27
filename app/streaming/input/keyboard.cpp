@@ -196,10 +196,24 @@ void SdlInputHandler::handleKeyEvent(SDL_KeyboardEvent* event)
     }
 
     // Check for our special key combos
-    if ((event->state == SDL_PRESSED) &&
-            (event->keysym.mod & KMOD_CTRL) &&
-            (event->keysym.mod & KMOD_ALT) &&
-            (event->keysym.mod & KMOD_SHIFT)) {
+    if (event->state == SDL_PRESSED) {
+        // Normalize the pressed modifiers into a mask that can be compared
+        // directly with the mask each shortcut requires. This intentionally
+        // ignores caps/num/scroll lock and left/right distinctions.
+        Uint16 pressedMods = 0;
+        if (event->keysym.mod & KMOD_CTRL) {
+            pressedMods |= KMOD_CTRL;
+        }
+        if (event->keysym.mod & KMOD_ALT) {
+            pressedMods |= KMOD_ALT;
+        }
+        if (event->keysym.mod & KMOD_SHIFT) {
+            pressedMods |= KMOD_SHIFT;
+        }
+        if (event->keysym.mod & KMOD_GUI) {
+            pressedMods |= KMOD_GUI;
+        }
+
         // First we test the SDLK combos for matches,
         // that way we ensure that latin keyboard users
         // can match to the key they see on their keyboards.
@@ -212,14 +226,18 @@ void SdlInputHandler::handleKeyEvent(SDL_KeyboardEvent* event)
         // the scancode of another.
 
         for (int i = 0; i < KeyComboMax; i++) {
-            if (m_SpecialKeyCombos[i].enabled && event->keysym.sym == m_SpecialKeyCombos[i].keyCode) {
+            if (m_SpecialKeyCombos[i].enabled &&
+                    m_SpecialKeyCombos[i].modMask == pressedMods &&
+                    event->keysym.sym == m_SpecialKeyCombos[i].keyCode) {
                 performSpecialKeyCombo(m_SpecialKeyCombos[i].keyCombo);
                 return;
             }
         }
 
         for (int i = 0; i < KeyComboMax; i++) {
-            if (m_SpecialKeyCombos[i].enabled && event->keysym.scancode == m_SpecialKeyCombos[i].scanCode) {
+            if (m_SpecialKeyCombos[i].enabled &&
+                    m_SpecialKeyCombos[i].modMask == pressedMods &&
+                    event->keysym.scancode == m_SpecialKeyCombos[i].scanCode) {
                 performSpecialKeyCombo(m_SpecialKeyCombos[i].keyCombo);
                 return;
             }

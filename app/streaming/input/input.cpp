@@ -9,6 +9,117 @@
 #include <QDir>
 #include <QGuiApplication>
 
+// Aliases for common alternate spellings that SDL_GetKeyFromName()
+// doesn't recognize (Qt and non-English key names, keypad keys, etc.)
+static const struct {
+    const char* name;
+    SDL_Keycode key;
+} k_ShortcutKeyAliases[] = {
+    { "Enter", SDLK_RETURN },
+    { "Esc", SDLK_ESCAPE },
+    { "Del", SDLK_DELETE },
+    { "Ins", SDLK_INSERT },
+    { "PgUp", SDLK_PAGEUP },
+    { "PgDown", SDLK_PAGEDOWN },
+    { "PgDn", SDLK_PAGEDOWN },
+    { "Keypad 0", SDLK_KP_0 },
+    { "Keypad 1", SDLK_KP_1 },
+    { "Keypad 2", SDLK_KP_2 },
+    { "Keypad 3", SDLK_KP_3 },
+    { "Keypad 4", SDLK_KP_4 },
+    { "Keypad 5", SDLK_KP_5 },
+    { "Keypad 6", SDLK_KP_6 },
+    { "Keypad 7", SDLK_KP_7 },
+    { "Keypad 8", SDLK_KP_8 },
+    { "Keypad 9", SDLK_KP_9 },
+    { "Keypad Plus", SDLK_KP_PLUS },
+    { "Keypad Minus", SDLK_KP_MINUS },
+    { "Keypad Multiply", SDLK_KP_MULTIPLY },
+    { "Keypad Divide", SDLK_KP_DIVIDE },
+    { "Keypad Enter", SDLK_KP_ENTER },
+    { "Keypad Period", SDLK_KP_PERIOD },
+    { "Keypad Equals", SDLK_KP_EQUALS },
+    { nullptr, SDLK_UNKNOWN }
+};
+
+static bool ParseShortcutTokens(const QString& shortcut,
+                                SDL_Keycode& keyCode, SDL_Scancode& scanCode, Uint16& modMask)
+{
+    keyCode = SDLK_UNKNOWN;
+    scanCode = SDL_SCANCODE_UNKNOWN;
+    modMask = 0;
+
+#if QT_VERSION >= QT_VERSION_CHECK(5, 14, 0)
+    QStringList tokens = shortcut.split('+', Qt::SkipEmptyParts);
+#else
+    QStringList tokens = shortcut.split('+', QString::SkipEmptyParts);
+#endif
+
+    // The final token is the key itself, so a valid shortcut
+    // must have at least one modifier and one key.
+    if (tokens.length() < 2) {
+        return false;
+    }
+
+    for (int i = 0; i < tokens.length() - 1; i++) {
+        const QString& token = tokens[i];
+        if (token.compare("Ctrl", Qt::CaseInsensitive) == 0) {
+            modMask |= KMOD_CTRL;
+        }
+        else if (token.compare("Alt", Qt::CaseInsensitive) == 0) {
+            modMask |= KMOD_ALT;
+        }
+        else if (token.compare("Shift", Qt::CaseInsensitive) == 0) {
+            modMask |= KMOD_SHIFT;
+        }
+        else if (token.compare("Meta", Qt::CaseInsensitive) == 0 ||
+                 token.compare("Gui", Qt::CaseInsensitive) == 0 ||
+                 token.compare("Win", Qt::CaseInsensitive) == 0 ||
+                 token.compare("Super", Qt::CaseInsensitive) == 0 ||
+                 token.compare("Cmd", Qt::CaseInsensitive) == 0) {
+            modMask |= KMOD_GUI;
+        }
+        else {
+            return false;
+        }
+    }
+
+    QByteArray keyName = tokens.last().toUtf8();
+    keyCode = SDL_GetKeyFromName(keyName.constData());
+    if (keyCode == SDLK_UNKNOWN) {
+        for (int i = 0; k_ShortcutKeyAliases[i].name != nullptr; i++) {
+            if (keyName.compare(k_ShortcutKeyAliases[i].name, Qt::CaseInsensitive) == 0) {
+                keyCode = k_ShortcutKeyAliases[i].key;
+                break;
+            }
+        }
+    }
+
+    if (keyCode == SDLK_UNKNOWN) {
+        return false;
+    }
+
+    scanCode = SDL_GetScancodeFromKey(keyCode);
+    return true;
+}
+
+static bool ParseShortcutString(const QString& shortcut, const char* defaultShortcut,
+                                SDL_Keycode& keyCode, SDL_Scancode& scanCode, Uint16& modMask)
+{
+    if (ParseShortcutTokens(shortcut, keyCode, scanCode, modMask)) {
+        return true;
+    }
+
+    // Malformed preferences must never disable a shortcut entirely or
+    // allow a shortcut without any modifiers, so fall back to the default.
+    SDL_LogWarn(SDL_LOG_CATEGORY_APPLICATION,
+                "Invalid shortcut string '%s', falling back to default '%s'",
+                qPrintable(shortcut), defaultShortcut);
+    return ParseShortcutTokens(QString(defaultShortcut), keyCode, scanCode, modMask);
+}
+
+
+
 SdlInputHandler::SdlInputHandler(StreamingPreferences& prefs, int streamWidth, int streamHeight)
     : m_MultiController(prefs.multiController),
       m_GamepadMouse(prefs.gamepadMouse),
@@ -79,61 +190,27 @@ SdlInputHandler::SdlInputHandler(StreamingPreferences& prefs, int streamWidth, i
     SDL_SetHint(SDL_HINT_JOYSTICK_HIDAPI_PS4_RUMBLE, "1");
     SDL_SetHint(SDL_HINT_JOYSTICK_HIDAPI_PS5_RUMBLE, "1");
 
-    // Populate special key combo configuration
-    m_SpecialKeyCombos[KeyComboQuit].keyCombo = KeyComboQuit;
-    m_SpecialKeyCombos[KeyComboQuit].keyCode = SDLK_q;
-    m_SpecialKeyCombos[KeyComboQuit].scanCode = SDL_SCANCODE_Q;
-    m_SpecialKeyCombos[KeyComboQuit].enabled = true;
+    // Populate special key combo configuration from the user's customized shortcuts
+    auto initSpecialKeyCombo = [&](KeyCombo combo, const QString& shortcut, const char* defaultShortcut, bool enabled) {
+        m_SpecialKeyCombos[combo].keyCombo = combo;
+        ParseShortcutString(shortcut, defaultShortcut,
+                            m_SpecialKeyCombos[combo].keyCode,
+                            m_SpecialKeyCombos[combo].scanCode,
+                            m_SpecialKeyCombos[combo].modMask);
+        m_SpecialKeyCombos[combo].enabled = enabled;
+    };
 
-    m_SpecialKeyCombos[KeyComboUngrabInput].keyCombo = KeyComboUngrabInput;
-    m_SpecialKeyCombos[KeyComboUngrabInput].keyCode = SDLK_z;
-    m_SpecialKeyCombos[KeyComboUngrabInput].scanCode = SDL_SCANCODE_Z;
-    m_SpecialKeyCombos[KeyComboUngrabInput].enabled = WMUtils::isRunningDesktopEnvironment();
-
-    m_SpecialKeyCombos[KeyComboToggleFullScreen].keyCombo = KeyComboToggleFullScreen;
-    m_SpecialKeyCombos[KeyComboToggleFullScreen].keyCode = SDLK_x;
-    m_SpecialKeyCombos[KeyComboToggleFullScreen].scanCode = SDL_SCANCODE_X;
-    m_SpecialKeyCombos[KeyComboToggleFullScreen].enabled = WMUtils::isRunningDesktopEnvironment();
-
-    m_SpecialKeyCombos[KeyComboToggleStatsOverlay].keyCombo = KeyComboToggleStatsOverlay;
-    m_SpecialKeyCombos[KeyComboToggleStatsOverlay].keyCode = SDLK_s;
-    m_SpecialKeyCombos[KeyComboToggleStatsOverlay].scanCode = SDL_SCANCODE_S;
-    m_SpecialKeyCombos[KeyComboToggleStatsOverlay].enabled = true;
-
-    m_SpecialKeyCombos[KeyComboToggleMouseMode].keyCombo = KeyComboToggleMouseMode;
-    m_SpecialKeyCombos[KeyComboToggleMouseMode].keyCode = SDLK_m;
-    m_SpecialKeyCombos[KeyComboToggleMouseMode].scanCode = SDL_SCANCODE_M;
-    m_SpecialKeyCombos[KeyComboToggleMouseMode].enabled = true;
-
-    m_SpecialKeyCombos[KeyComboToggleCursorHide].keyCombo = KeyComboToggleCursorHide;
-    m_SpecialKeyCombos[KeyComboToggleCursorHide].keyCode = SDLK_c;
-    m_SpecialKeyCombos[KeyComboToggleCursorHide].scanCode = SDL_SCANCODE_C;
-    m_SpecialKeyCombos[KeyComboToggleCursorHide].enabled = true;
-
-    m_SpecialKeyCombos[KeyComboToggleMinimize].keyCombo = KeyComboToggleMinimize;
-    m_SpecialKeyCombos[KeyComboToggleMinimize].keyCode = SDLK_d;
-    m_SpecialKeyCombos[KeyComboToggleMinimize].scanCode = SDL_SCANCODE_D;
-    m_SpecialKeyCombos[KeyComboToggleMinimize].enabled = WMUtils::isRunningDesktopEnvironment();
-
-    m_SpecialKeyCombos[KeyComboPasteText].keyCombo = KeyComboPasteText;
-    m_SpecialKeyCombos[KeyComboPasteText].keyCode = SDLK_v;
-    m_SpecialKeyCombos[KeyComboPasteText].scanCode = SDL_SCANCODE_V;
-    m_SpecialKeyCombos[KeyComboPasteText].enabled = true;
-
-    m_SpecialKeyCombos[KeyComboTogglePointerRegionLock].keyCombo = KeyComboTogglePointerRegionLock;
-    m_SpecialKeyCombos[KeyComboTogglePointerRegionLock].keyCode = SDLK_l;
-    m_SpecialKeyCombos[KeyComboTogglePointerRegionLock].scanCode = SDL_SCANCODE_L;
-    m_SpecialKeyCombos[KeyComboTogglePointerRegionLock].enabled = true;
-
-    m_SpecialKeyCombos[KeyComboQuitAndExit].keyCombo = KeyComboQuitAndExit;
-    m_SpecialKeyCombos[KeyComboQuitAndExit].keyCode = SDLK_e;
-    m_SpecialKeyCombos[KeyComboQuitAndExit].scanCode = SDL_SCANCODE_E;
-    m_SpecialKeyCombos[KeyComboQuitAndExit].enabled = true;
-
-    m_SpecialKeyCombos[KeyComboToggleKeyboardGrab].keyCombo = KeyComboToggleKeyboardGrab;
-    m_SpecialKeyCombos[KeyComboToggleKeyboardGrab].keyCode = SDLK_k;
-    m_SpecialKeyCombos[KeyComboToggleKeyboardGrab].scanCode = SDL_SCANCODE_K;
-    m_SpecialKeyCombos[KeyComboToggleKeyboardGrab].enabled = WMUtils::isRunningDesktopEnvironment();
+    initSpecialKeyCombo(KeyComboQuit, prefs.shortcutQuit, "Ctrl+Alt+Shift+Q", true);
+    initSpecialKeyCombo(KeyComboUngrabInput, prefs.shortcutUngrabInput, "Ctrl+Alt+Shift+Z", WMUtils::isRunningDesktopEnvironment());
+    initSpecialKeyCombo(KeyComboToggleFullScreen, prefs.shortcutToggleFullScreen, "Ctrl+Alt+Shift+X", WMUtils::isRunningDesktopEnvironment());
+    initSpecialKeyCombo(KeyComboToggleStatsOverlay, prefs.shortcutToggleStatsOverlay, "Ctrl+Alt+Shift+S", true);
+    initSpecialKeyCombo(KeyComboToggleMouseMode, prefs.shortcutToggleMouseMode, "Ctrl+Alt+Shift+M", true);
+    initSpecialKeyCombo(KeyComboToggleCursorHide, prefs.shortcutToggleCursorHide, "Ctrl+Alt+Shift+C", true);
+    initSpecialKeyCombo(KeyComboToggleMinimize, prefs.shortcutToggleMinimize, "Ctrl+Alt+Shift+D", WMUtils::isRunningDesktopEnvironment());
+    initSpecialKeyCombo(KeyComboPasteText, prefs.shortcutPasteText, "Ctrl+Alt+Shift+V", true);
+    initSpecialKeyCombo(KeyComboTogglePointerRegionLock, prefs.shortcutTogglePointerRegionLock, "Ctrl+Alt+Shift+L", true);
+    initSpecialKeyCombo(KeyComboQuitAndExit, prefs.shortcutQuitAndExit, "Ctrl+Alt+Shift+E", true);
+    initSpecialKeyCombo(KeyComboToggleKeyboardGrab, prefs.shortcutToggleKeyboardGrab, "Ctrl+Alt+Shift+K", WMUtils::isRunningDesktopEnvironment());
 
     m_OldIgnoreDevices = SDL_GetHint(SDL_HINT_GAMECONTROLLER_IGNORE_DEVICES);
     m_OldIgnoreDevicesExcept = SDL_GetHint(SDL_HINT_GAMECONTROLLER_IGNORE_DEVICES_EXCEPT);

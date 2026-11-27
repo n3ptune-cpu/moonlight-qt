@@ -157,8 +157,27 @@ public:
     Q_PROPERTY(bool keepAwake MEMBER keepAwake NOTIFY keepAwakeChanged)
     Q_PROPERTY(CaptureSysKeysMode captureSysKeysMode MEMBER captureSysKeysMode NOTIFY captureSysKeysModeChanged)
     Q_PROPERTY(Language language MEMBER language NOTIFY languageChanged);
+    Q_PROPERTY(bool allowMultipleInstances MEMBER allowMultipleInstances NOTIFY allowMultipleInstancesChanged)
+    Q_PROPERTY(QString shortcutQuit MEMBER shortcutQuit NOTIFY shortcutsChanged)
+    Q_PROPERTY(QString shortcutUngrabInput MEMBER shortcutUngrabInput NOTIFY shortcutsChanged)
+    Q_PROPERTY(QString shortcutToggleFullScreen MEMBER shortcutToggleFullScreen NOTIFY shortcutsChanged)
+    Q_PROPERTY(QString shortcutToggleStatsOverlay MEMBER shortcutToggleStatsOverlay NOTIFY shortcutsChanged)
+    Q_PROPERTY(QString shortcutToggleMouseMode MEMBER shortcutToggleMouseMode NOTIFY shortcutsChanged)
+    Q_PROPERTY(QString shortcutToggleCursorHide MEMBER shortcutToggleCursorHide NOTIFY shortcutsChanged)
+    Q_PROPERTY(QString shortcutToggleMinimize MEMBER shortcutToggleMinimize NOTIFY shortcutsChanged)
+    Q_PROPERTY(QString shortcutPasteText MEMBER shortcutPasteText NOTIFY shortcutsChanged)
+    Q_PROPERTY(QString shortcutTogglePointerRegionLock MEMBER shortcutTogglePointerRegionLock NOTIFY shortcutsChanged)
+    Q_PROPERTY(QString shortcutQuitAndExit MEMBER shortcutQuitAndExit NOTIFY shortcutsChanged)
+    Q_PROPERTY(QString shortcutToggleKeyboardGrab MEMBER shortcutToggleKeyboardGrab NOTIFY shortcutsChanged)
 
     Q_INVOKABLE bool retranslate();
+
+    // Converts a Qt key event into a shortcut string ("Ctrl+Alt+Shift+Key").
+    // Returns an empty string if the key is unsupported.
+    Q_INVOKABLE QString shortcutFromKeyEvent(int key, int modifiers);
+
+    // Returns the default shortcut string for the given preference name
+    Q_INVOKABLE QString getDefaultShortcut(const QString& prefName);
 
     // Directly accessible members for preferences
     int width;
@@ -200,6 +219,20 @@ public:
     Language language;
     CaptureSysKeysMode captureSysKeysMode;
     RendererSelection rendererSelection;
+    bool allowMultipleInstances;
+
+    // Stream keyboard shortcuts ("Ctrl+Alt+Shift+Key" format)
+    QString shortcutQuit;
+    QString shortcutUngrabInput;
+    QString shortcutToggleFullScreen;
+    QString shortcutToggleStatsOverlay;
+    QString shortcutToggleMouseMode;
+    QString shortcutToggleCursorHide;
+    QString shortcutToggleMinimize;
+    QString shortcutPasteText;
+    QString shortcutTogglePointerRegionLock;
+    QString shortcutQuitAndExit;
+    QString shortcutToggleKeyboardGrab;
 
 signals:
     void displayModeChanged();
@@ -238,6 +271,8 @@ signals:
     void keepAwakeChanged();
     void languageChanged();
     void rendererSelectionChanged();
+    void allowMultipleInstancesChanged();
+    void shortcutsChanged();
 
 private:
     explicit StreamingPreferences(QQmlEngine *qmlEngine);

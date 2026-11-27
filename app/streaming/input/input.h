@@ -171,6 +171,14 @@ private:
         KeyComboMax
     };
 
+    struct SpecialKeyCombo {
+        KeyCombo keyCombo;
+        SDL_Keycode keyCode;
+        SDL_Scancode scanCode;
+        Uint16 modMask;
+        bool enabled;
+    };
+
     GamepadState*
     findStateForGamepad(SDL_JoystickID id);
 
@@ -227,12 +235,7 @@ private:
     StreamingPreferences::CaptureSysKeysMode m_CaptureSystemKeysMode;
     int m_MouseCursorCapturedVisibilityState;
 
-    struct {
-        KeyCombo keyCombo;
-        SDL_Keycode keyCode;
-        SDL_Scancode scanCode;
-        bool enabled;
-    } m_SpecialKeyCombos[KeyComboMax];
+    SpecialKeyCombo m_SpecialKeyCombos[KeyComboMax];
 
     SDL_TouchFingerEvent m_LastTouchDownEvent;
     SDL_TouchFingerEvent m_LastTouchUpEvent;
