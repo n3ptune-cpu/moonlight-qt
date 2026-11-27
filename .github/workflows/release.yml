@@ -48,20 +48,25 @@ jobs:
           TAG: ${{ github.ref_name }}
         shell: bash
         run: |
+          set -x
           # Artifacts may be folder dumps (e.g. the Windows portable deploy);
-          # convert any directories into zips so everything uploads as files
-          find release-files -mindepth 1 -maxdepth 1 -type d | while read -r dir; do
+          # convert any directories into archives so everything uploads as files
+          cd release-files
+          for dir in */; do
+            [ -d "$dir" ] || continue
             base=$(basename "$dir")
-            zip -r "${base}.zip" "$base" > /dev/null
+            tar czf "${base}.tar.gz" "$dir"
             rm -rf "$dir"
           done
+          ls -la
 
           # Remove any partially-uploaded release from a previous failed run
           gh release delete "$TAG" --yes --cleanup-tag 2>/dev/null || true
 
           gh release create "$TAG" \
+            --target "$GITHUB_SHA" \
             --title "Moonlight $TAG (feature fork)" \
             --notes "Unofficial AI-generated feature fork of moonlight-qt. See the repository README for the disclaimer and feature list.
 
           Includes: customizable stream keyboard shortcuts, multi-session support, clipboard sync, 16:10 resolutions, cover-click resume, and the modernized UI." \
-            release-files/*
+            *
