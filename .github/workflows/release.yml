@@ -1,0 +1,55 @@
+---
+name: Release
+permissions:
+  contents: read
+
+on:
+  push:
+    tags:
+      - 'v*'
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  build-appimage:
+    uses: ./.github/workflows/build-appimage.yml
+    with:
+      ci_version: ${{ github.ref_name }}
+
+  build-steamlink:
+    uses: ./.github/workflows/build-steamlink.yml
+    with:
+      ci_version: ${{ github.ref_name }}
+
+  build-windows-macos:
+    uses: ./.github/workflows/build-win-mac.yml
+    with:
+      ci_version: ${{ github.ref_name }}
+
+  release:
+    needs: [build-appimage, build-steamlink, build-windows-macos]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Download all build artifacts
+        uses: actions/download-artifact@v6
+        with:
+          path: release-files
+          pattern: Moonlight-*
+          merge-multiple: true
+
+      - name: Create release with all binaries
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.ref_name }}
+        shell: bash
+        run: |
+          gh release create "$TAG" \
+            --title "Moonlight $TAG (feature fork)" \
+            --notes "Unofficial AI-generated feature fork of moonlight-qt. See the repository README for the disclaimer and feature list.
+
+          Includes: customizable stream keyboard shortcuts, multi-session support, clipboard sync, 16:10 resolutions, cover-click resume, and the modernized UI." \
+            release-files/*
