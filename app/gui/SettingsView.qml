@@ -1415,33 +1415,6 @@ Flickable {
                     ToolTip.visible: hovered
                     ToolTip.text: qsTr("Prevents the screensaver from starting or the display from going to sleep while streaming.")
                 }
-
-                CheckBox {
-                    id: allowMultipleInstancesCheck
-                    width: parent.width
-                    text: qsTr("Allow multiple simultaneous sessions")
-                    font.pointSize: Theme.typeBody
-                    checked: StreamingPreferences.allowMultipleInstances
-                    onCheckedChanged: {
-                        StreamingPreferences.allowMultipleInstances = checked
-                    }
-
-                    ToolTip.delay: 1000
-                    ToolTip.timeout: 10000
-                    ToolTip.visible: hovered
-                    ToolTip.text: qsTr("Allows running multiple Moonlight instances at the same time, each with its own client identity so the host treats them as separate clients. This is required for concurrent sessions with hosts that support per-client virtual displays.") + "\n\n" +
-                                  qsTr("The first instance keeps your existing identity. Additional instances must be paired with each host once, like a new device.") + "\n\n" +
-                                  qsTr("NOTE: Restart all running instances after changing this option. Keep launching instances in the same order, or use 'Moonlight.exe -instance <name>' for a fixed identity. Gamepad input may be mirrored to all running sessions.")
-                }
-
-                Label {
-                    width: parent.width
-                    visible: StreamingPreferences.allowMultipleInstances
-                    text: qsTr("This window's profile:") + " " + (StreamingPreferences.instanceProfile === "default" ? qsTr("main") : StreamingPreferences.instanceProfile)
-                    font.pointSize: Theme.typeSecondary
-                    color: Theme.textMuted
-                    wrapMode: Text.Wrap
-                }
             }
         }
     }

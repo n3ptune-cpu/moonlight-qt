@@ -1,5 +1,4 @@
 #include "streamingpreferences.h"
-#include "backend/identitymanager.h"
 #include "utils.h"
 
 #include <QSettings>
@@ -54,7 +53,6 @@
 #define SER_KEEPAWAKE "keepawake"
 #define SER_LANGUAGE "language"
 #define SER_RENDERER "renderer"
-#define SER_MULTIINSTANCE "multiinstance"
 #define SER_SHORTCUT_QUIT "shortcutquit"
 #define SER_SHORTCUT_UNGRAB "shortcutungrab"
 #define SER_SHORTCUT_FULLSCREEN "shortcutfullscreen"
@@ -207,7 +205,6 @@ void StreamingPreferences::reload()
                                                                                                                  : UIDisplayMode::UI_MAXIMIZED)).toInt());
     language = static_cast<Language>(settings.value(SER_LANGUAGE,
                                                     static_cast<int>(Language::LANG_AUTO)).toInt());
-    allowMultipleInstances = settings.value(SER_MULTIINSTANCE, false).toBool();
 
     for (const auto& shortcutPref : k_ShortcutPrefs) {
         setProperty(shortcutPref.pref, settings.value(shortcutPref.setting, shortcutPref.defaultShortcut).toString());
@@ -234,8 +231,6 @@ void StreamingPreferences::reload()
         videoCodecConfig = VCC_AUTO;
         enableHdr = true;
     }
-
-    instanceProfile = IdentityManager::get()->getProfileName();
 }
 
 bool StreamingPreferences::retranslate()
@@ -406,7 +401,6 @@ void StreamingPreferences::save()
     settings.setValue(SER_SWAPFACEBUTTONS, swapFaceButtons);
     settings.setValue(SER_CAPTURESYSKEYS, captureSysKeysMode);
     settings.setValue(SER_KEEPAWAKE, keepAwake);
-    settings.setValue(SER_MULTIINSTANCE, allowMultipleInstances);
 
     for (const auto& shortcutPref : k_ShortcutPrefs) {
         settings.setValue(shortcutPref.setting, property(shortcutPref.pref).toString());

@@ -816,34 +816,8 @@ int main(int argc, char *argv[])
     }
 #endif
 
-    // Extract the optional "-instance <name>" option before any of the
-    // command line parsers see it, since they would reject it as unknown.
-    // It scopes this process's client identity so multiple instances can
-    // stream to the same host as separate clients.
-    QStringList args = app.arguments();
-    for (int i = 0; i < args.size() - 1; i++) {
-        if (args.at(i).compare("-instance", Qt::CaseInsensitive) == 0) {
-            QString instanceName = args.at(i + 1);
-            static const QRegularExpression validInstanceName("^[A-Za-z0-9_-]{1,32}$");
-            if (validInstanceName.match(instanceName).hasMatch()) {
-                IdentityManager::setInstanceName(instanceName);
-            }
-            else {
-                qWarning() << "Ignoring invalid -instance name:" << instanceName;
-            }
-            args.removeAt(i + 1);
-            args.removeAt(i);
-            break;
-        }
-    }
-
-    // Construct the identity manager immediately so this process claims its
-    // instance slot and settings scope before anything reads or writes
-    // preferences.
-    IdentityManager::get();
-
     GlobalCommandLineParser parser;
-    GlobalCommandLineParser::ParseResult commandLineParserResult = parser.parse(args);
+    GlobalCommandLineParser::ParseResult commandLineParserResult = parser.parse(app.arguments());
     switch (commandLineParserResult) {
     case GlobalCommandLineParser::ListRequested:
         // Don't log to the console since it will jumble the command output
@@ -1036,7 +1010,7 @@ int main(int argc, char *argv[])
             initialView = "qrc:/gui/CliStartStreamSegue.qml";
             StreamingPreferences* preferences = StreamingPreferences::get();
             StreamCommandLineParser streamParser;
-            streamParser.parse(args, preferences);
+            streamParser.parse(app.arguments(), preferences);
             QString host    = streamParser.getHost();
             QString appName = streamParser.getAppName();
             auto launcher   = new CliStartStream::Launcher(host, appName, preferences, &app);
@@ -1047,7 +1021,7 @@ int main(int argc, char *argv[])
         {
             initialView = "qrc:/gui/CliQuitStreamSegue.qml";
             QuitCommandLineParser quitParser;
-            quitParser.parse(args);
+            quitParser.parse(app.arguments());
             auto launcher = new CliQuitStream::Launcher(quitParser.getHost(), &app);
             engine.rootContext()->setContextProperty("launcher", launcher);
             break;
@@ -1056,7 +1030,7 @@ int main(int argc, char *argv[])
         {
             initialView = "qrc:/gui/CliPair.qml";
             PairCommandLineParser pairParser;
-            pairParser.parse(args);
+            pairParser.parse(app.arguments());
             auto launcher = new CliPair::Launcher(pairParser.getHost(), pairParser.getPredefinedPin(), &app);
             engine.rootContext()->setContextProperty("launcher", launcher);
             break;
@@ -1064,7 +1038,7 @@ int main(int argc, char *argv[])
     case GlobalCommandLineParser::ListRequested:
         {
             ListCommandLineParser listParser;
-            listParser.parse(args);
+            listParser.parse(app.arguments());
             auto launcher = new CliListApps::Launcher(listParser.getHost(), listParser, &app);
             launcher->execute(new ComputerManager(StreamingPreferences::get()));
             hasGUI = false;

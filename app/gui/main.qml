@@ -13,12 +13,6 @@ import SdlGamepadKeyNavigation 1.0
 ApplicationWindow {
     property bool pollingActive: false
 
-    // Show the instance profile in the title bar so multiple windows
-    // can be told apart at a glance
-    title: StreamingPreferences.instanceProfile === "default"
-           ? "Moonlight"
-           : "Moonlight — " + StreamingPreferences.instanceProfile
-
     // Set by SettingsView to force the back operation to pop all
     // pages except the initial view. This is required when doing
     // a retranslate() because AppView breaks for some reason.
